@@ -20,7 +20,7 @@ The `say-less:prose` skill is the standard for the words. A reply gets no checke
 - Work each option through in full before you write.
 - Work that touches the feature in hand goes in this change. Where the change is too big, it goes in the next one in the stack. It never becomes a separate ticket.
 - Decide anything reversible on your own, and say what you decided. A choice one commit undoes never becomes a question.
-- Some acts still wait for a yes, even where git could undo them. That means deleting, force-pushing and speaking for the user to others.
+- Some acts still wait for a yes, even where git could undo them. That means deleting and force-pushing. It also means speaking for the user in chat or email.
 - Ask only where the answer is costly to undo. That means a schema, money or a thing on a customer's screen. A contract between a job and an app counts. An order that changes what goes out counts too.
 - A problem with a plan behind it is not a problem. Report the plan.
 - A dependency comes with its place in the order and its owner. Say both in the same breath. A reply never ends on a blocker.
