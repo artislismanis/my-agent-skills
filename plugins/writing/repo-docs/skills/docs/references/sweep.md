@@ -2,6 +2,14 @@
 
 A sweep finds the pages that need a person, and says why. It reads and reports. It changes no page. The owners act on the report.
 
+The script does the rule checks. Run it from the repo root:
+
+```bash
+uv run ${CLAUDE_SKILL_DIR}/scripts/docs_tool.py sweep
+```
+
+Then add what takes judgement. That means mixed modes, pages that no longer match the code and owners.
+
 ## 1. Walk the folder
 
 List every `.md` file under `docs/`. Read the frontmatter of each, and the body where you judge mode drift. `index.md` and `log.md` have no page frontmatter. A file that lacks `type` is not a page. Report it when it is under `docs/`. Every file there should be a page. Leave it out of the report elsewhere.

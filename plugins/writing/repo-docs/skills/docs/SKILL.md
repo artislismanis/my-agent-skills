@@ -56,7 +56,7 @@ Where the docs hold nothing on the topic, say so. Never fill the gap from genera
 3. **Write the frontmatter first.** It holds `type`, `title`, `description`, `status: draft` and `generated`. Add `tags` and `sources` where they help.
 4. **Lay out the page** as `references/page-shape.md` says. Put the point first. Then say why it matters and give the detail.
 5. **Write what you know, and no more.** Add no figure the source lacks. That includes a sum or a ratio you work out from its numbers. Give such a sum in your reply, where the user can check it. Mark a missing fact as `**To confirm:** owner`. List the gaps for the user.
-6. **Add the page to its folder `index.md`,** with its `description`. Add a line to `docs/log.md` under today.
+6. **Add the page to its folder `index.md`,** with its `description`. `docs_tool.py index` writes it for you. Add a line to `docs/log.md` under today. Then run `docs_tool.py lint`.
 7. **Report** the path, the type and the gaps. A person must verify the page before it is `stable`.
 
 A decision record or a new line in the glossary follows `references/decisions.md`. Read that file before you write either one of them.
@@ -75,9 +75,8 @@ A decision record or a new line in the glossary follows `references/decisions.md
 Never do this unless the person who checked the page asks. Use the id they give. With none given, use `${user_config.verifier_id}` if it has a value. If it is empty, ask.
 
 1. Make any content edits first, with their `generated` change.
-2. Add `{ by: "human:<id>", at: <now, UTC> }` to `verified`. Keep earlier entries.
-3. Set `stale_after` from the review period for the type, as `standards.md` says. None for a decision, an update or a glossary.
-4. Set `status: stable` if they ask.
+2. Run `docs_tool.py verify <page> --by human:<id>`. It adds the entry, keeps earlier ones and sets `stale_after` from the review period. Without the script, follow `standards.md` by hand.
+3. Set `status: stable` if they ask.
 
 ## Adopt the standard
 
@@ -86,6 +85,19 @@ A repo with docs older than the standard follows `references/adopt.md`. The firs
 ## Sweep the folder
 
 When asked for a sweep or a health check, follow `references/sweep.md`. A sweep reads and reports. It changes no page.
+
+## The script
+
+`scripts/docs_tool.py` does the checks that need no judgement. Run it with `uv run ${CLAUDE_SKILL_DIR}/scripts/docs_tool.py <command>` from the repo root:
+
+| Command | What it does |
+| --- | --- |
+| `lint` | Fails on bad frontmatter or a page missing from its index. Fails on two ADRs with one number too. Run it before you finish any change to `docs/` |
+| `index` | Rewrites each folder `index.md` from the frontmatter. The root keeps its bundle frontmatter |
+| `sweep` | Lists the pages that need a person |
+| `verify PAGE --by human:<id>` | Records a check and sets `stale_after` from the review period |
+
+A repo can run `lint` in CI.
 
 ## References
 

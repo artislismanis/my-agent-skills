@@ -61,9 +61,9 @@ generated: { by: claude-code/opus-5.5, at: "2026-12-17T09:00:00Z" }
 | `title` | Must have here | The page title in double quotes. The body has no `#` heading that repeats it |
 | `description` | Must have here | One sentence in double quotes. The index shows it |
 | `status` | Must have here | `draft`, `stable` or `deprecated`. A new page is `draft` |
-| `generated` | Must have here | `{ by, at }`: who last made the content, and when its meaning last changed |
+| `generated` | Should have | `{ by, at }`: who last made the content, and when its meaning last changed. Leave it out where nobody knows, such as a page brought in by `adopt.md` |
 | `tags` | Optional | Up to five lower-case, hyphenated words. Never the type or the status |
-| `sources` | Optional | Where the facts came from. Each entry needs `resource`, a URL or a path |
+| `sources` | Optional | Where the facts came from. Each entry needs `resource`, a URL or a path. A file in the repo but outside `docs/` takes a path from the page, such as `../../src/load.py`. OKF tools then warn that it is outside the bundle. Expect that warning |
 | `verified` | A person sets it | A list of `{ by: "human:<id>", at }` entries. Keep old ones as history |
 | `stale_after` | A person sets it, with `verified` | `verified.at` plus the review period for the type. See Review periods. None for a decision, an update or the glossary |
 | `superseded_by` | With `status: deprecated` | The path of the page that replaces this one |
