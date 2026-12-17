@@ -30,7 +30,7 @@ Hard limits:
 - No possessive 's on a thing. Tables, jobs and files take of, in, on or for.
 - A thing does not do a person's verb. Show, name and cover belong to a person and never to a report. Say "the figures in the legacy report". Holding and carrying are fine for a thing, and so are saying and deciding.
 - Name who does the verb. Say "the job writes the row", with the doer in front.
-- Give each name in full. "The feed of exchange rates", never "the feed".
+- Give each name in full. "The feed of exchange rates", not "the feed".
 - No word a new starter needs explaining: `predicate`, `invariant`, `semantics`, `orchestrate`, `surface` as a verb, `leverage`, `normalise`, `coalesce`, `deterministic` or `idempotent`. Say what it does instead. Write "upper-case it and strip the spaces" or "treat a blank as false".
 - Every identifier, value and path goes in code braces: `country`, `GB` or `summary.py:178`. Plain words stay plain.
 - Leave out a library or an engine unless the reader acts on it.
