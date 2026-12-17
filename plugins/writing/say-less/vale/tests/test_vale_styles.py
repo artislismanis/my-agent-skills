@@ -1,4 +1,4 @@
-"""Tests for the generator of the House Vale style."""
+"""Tests for the generator of the SayLess Vale style."""
 
 import importlib.util
 import shutil
@@ -125,7 +125,7 @@ class TestLevelsBlock:
         """A rule the team took fails a build."""
         self._styles(generator, tmp_path)
         generator.ROOT = tmp_path
-        generator.STYLE = tmp_path / "styles/House"
+        generator.STYLE = tmp_path / "styles/SayLess"
         generator.ERROR = frozenset({"alex.Rule"})
         (tmp_path / ".vale.ini").write_text("[*.md]\n")
         generator.levels_block("warning")
@@ -137,21 +137,21 @@ class TestLevelsBlock:
         """The sets in the generator are the one source, so a hand edit goes."""
         self._styles(generator, tmp_path)
         generator.ROOT = tmp_path
-        generator.STYLE = tmp_path / "styles/House"
+        generator.STYLE = tmp_path / "styles/SayLess"
         generator.ERROR = frozenset()
         (tmp_path / ".vale.ini").write_text(
-            "[*.md]\n\n# --- generated levels ---\nalex.Rule = NO\nHouse.Rule = error\n",
+            "[*.md]\n\n# --- generated levels ---\nalex.Rule = NO\nSayLess.Rule = error\n",
         )
         generator.levels_block("warning")
         written = (tmp_path / ".vale.ini").read_text()
         assert "alex.Rule = warning" in written
-        assert "House.Rule = warning" in written
+        assert "SayLess.Rule = warning" in written
 
     def test_a_rule_taken_out_of_off_reports_again(self, generator, tmp_path):
         """A NO the last run wrote does not outlive its place in OFF."""
         self._styles(generator, tmp_path)
         generator.ROOT = tmp_path
-        generator.STYLE = tmp_path / "styles/House"
+        generator.STYLE = tmp_path / "styles/SayLess"
         (tmp_path / ".vale.ini").write_text("[*.md]\n")
         generator.levels_block("warning")
         generator.OFF = generator.OFF - {"Google.Spelling"}
@@ -162,7 +162,7 @@ class TestLevelsBlock:
         """A name in a set that matches no rule is a typo or a rule gone upstream."""
         self._styles(generator, tmp_path)
         generator.ROOT = tmp_path
-        generator.STYLE = tmp_path / "styles/House"
+        generator.STYLE = tmp_path / "styles/SayLess"
         generator.ERROR = frozenset({"alex.Gone"})
         (tmp_path / ".vale.ini").write_text("[*.md]\n")
         with pytest.raises(SystemExit, match=r"alex\.Gone"):
@@ -172,7 +172,7 @@ class TestLevelsBlock:
         """A level in the section for one file stays in that section."""
         self._styles(generator, tmp_path)
         generator.ROOT = tmp_path
-        generator.STYLE = tmp_path / "styles/House"
+        generator.STYLE = tmp_path / "styles/SayLess"
         generator.ERROR = frozenset({"alex.Rule"})
         generator.SCOPED = {"CLAUDE.md": {"alex.Rule": "NO"}}
         (tmp_path / ".vale.ini").write_text("[*.md]\n")
@@ -185,16 +185,16 @@ class TestLevelsBlock:
         """A rule the house rules against is written as NO."""
         self._styles(generator, tmp_path)
         generator.ROOT = tmp_path
-        generator.STYLE = tmp_path / "styles/House"
+        generator.STYLE = tmp_path / "styles/SayLess"
         (tmp_path / ".vale.ini").write_text("[*.md]\n")
         generator.levels_block("warning")
         assert "Google.Spelling = NO" in (tmp_path / ".vale.ini").read_text()
 
     def test_raises_where_a_style_is_missing(self, generator, tmp_path):
         """An unsynced clone stops rather than writing an empty block."""
-        (tmp_path / "styles/House").mkdir(parents=True)
+        (tmp_path / "styles/SayLess").mkdir(parents=True)
         generator.ROOT = tmp_path
-        generator.STYLE = tmp_path / "styles/House"
+        generator.STYLE = tmp_path / "styles/SayLess"
         (tmp_path / ".vale.ini").write_text("[*.md]\n")
         with pytest.raises(SystemExit, match="vendored styles are missing"):
             generator.levels_block("warning")
@@ -204,13 +204,13 @@ class TestLevelsBlock:
 @pytest.mark.parametrize(
     ("text", "rule"),
     [
-        ("Hint: run it.", "House.SetPhrases"),
-        ("Full stop.", "House.SetPhrases"),
-        ("Here's the thing: it runs.", "House.SetPhrases"),
-        ("The creation of tables runs first.", "House.PlainLanguage"),
-        ("The job modified it.", "House.PlainLanguage"),
-        ("Both methodologies run.", "House.PlainLanguage"),
-        ("The rows were analyzed.", "House.BritishSpelling"),
+        ("Hint: run it.", "SayLess.SetPhrases"),
+        ("Full stop.", "SayLess.SetPhrases"),
+        ("Here's the thing: it runs.", "SayLess.SetPhrases"),
+        ("The creation of tables runs first.", "SayLess.PlainLanguage"),
+        ("The job modified it.", "SayLess.PlainLanguage"),
+        ("Both methodologies run.", "SayLess.PlainLanguage"),
+        ("The rows were analyzed.", "SayLess.BritishSpelling"),
     ],
 )
 def test_the_generated_rules_fire_in_vale(tmp_path, text, rule):

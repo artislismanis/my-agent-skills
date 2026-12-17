@@ -474,7 +474,7 @@ class TestAfterWrite:
         dash.write_text("We hold the account figures \u2014 here.\n")
         report = self.report(project, dash, vale="true")
         assert "Google.We" in report
-        assert "House.EmDash" not in report
+        assert "SayLess.EmDash" not in report
         assert "is installed, and the styles" not in report
         assert "docs/dash.md" in report
         assert "/docs/dash.md" not in report
@@ -522,7 +522,7 @@ class TestAfterWrite:
         fake = tmp_path / "bin" / "vale"
         fake.parent.mkdir()
         fake.write_text(
-            "#!/bin/sh\necho 'x.md:1:1:House.BannedPhrases:just.'\nexit 1\n"
+            "#!/bin/sh\necho 'x.md:1:1:SayLess.BannedPhrases:just.'\nexit 1\n"
         )
         fake.chmod(0o755)
         monkeypatch.setenv("PATH", f"{fake.parent}{os.pathsep}{os.environ['PATH']}")

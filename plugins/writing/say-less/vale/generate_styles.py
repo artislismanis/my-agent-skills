@@ -1,4 +1,4 @@
-"""Write the House Vale style from the word lists of the say-less prose skill.
+"""Write the SayLess Vale style from the word lists of the say-less prose skill.
 
 The skill keeps the tables a writer reads. This turns the same tables into the
 rules Vale runs, so one edit changes both.
@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-STYLE = ROOT / "styles/House"
+STYLE = ROOT / "styles/SayLess"
 # The checker reads the references, so the rules come from its patterns.
 _SPEC = importlib.util.spec_from_file_location(
     "check_prose", ROOT.parent / "skills/prose/scripts/check_prose.py"
@@ -27,7 +27,7 @@ SWAPS = frozenset({"Long word", "Spelling"})
 MARKER = "# --- generated levels ---"
 STYLES = frozenset(
     {
-        "House",
+        "SayLess",
         "AiTells",
         "ai-tells",
         "proselint",
@@ -51,7 +51,7 @@ OFF = frozenset(
         "alex.ProfanityUnlikely",
         # Rules new in the 2026-12 package releases that repeat a check
         # already on, or misfire on docs. Adverbs repeats AiTells.Adverb,
-        # EmDashUsage repeats House.EmDash, Gendered repeats GenderBias.
+        # EmDashUsage repeats SayLess.EmDash, Gendered repeats GenderBias.
         "write-good.Adverbs",
         "ai-tells.EmDashUsage",
         "alex.Gendered",
@@ -91,8 +91,8 @@ OFF = frozenset(
         # Duplicates Google.Colons by its own header, and `nonword: true`
         # stops the project vocabulary exempting a proper noun.
         "ai-tells.ColonUsage",
-        # Both read one negative as a fault. House.Negations counts them per
-        # sentence, and House.HiddenClause catches the relative clause these
+        # Both read one negative as a fault. SayLess.Negations counts them per
+        # sentence, and SayLess.HiddenClause catches the relative clause these
         # two found by accident.
         "ai-tells.NegatedObject",
         "ai-tells.NegatedSubject",
@@ -119,16 +119,16 @@ ERROR = frozenset(
         "Google.We",
         "Google.Will",
         "Google.WordList",
-        "House.BannedPhrases",
-        "House.BritishSpelling",
-        "House.Commas",
-        "House.DenseParagraph",
-        "House.EmDash",
-        "House.HiddenClause",
-        "House.PlainLanguage",
-        "House.Readable",
-        "House.SentenceLength",
-        "House.SetPhrases",
+        "SayLess.BannedPhrases",
+        "SayLess.BritishSpelling",
+        "SayLess.Commas",
+        "SayLess.DenseParagraph",
+        "SayLess.EmDash",
+        "SayLess.HiddenClause",
+        "SayLess.PlainLanguage",
+        "SayLess.Readable",
+        "SayLess.SentenceLength",
+        "SayLess.SetPhrases",
         "ai-tells.AnthropomorphicCognition",
         "ai-tells.AnthropomorphicJustification",
         "ai-tells.BareReaches",
@@ -331,7 +331,7 @@ def levels_block(level: str) -> int:
 
 
 def main() -> int:
-    """Write every generated rule of the House style.
+    """Write every generated rule of the SayLess style.
 
     The checker reads the references, so Vale and the checker match the same
     words. A contextual pattern needs a reader's call, so no rule holds it.

@@ -26,8 +26,8 @@ VALE_RELEASE = "3.31"
 INSTALL = "Install it with `uv tool install vale==3.31.0 && vale --version`."
 # The checker reports these word lists and dashes itself, so Vale leaves them out.
 VALE_FILTER = (
-    '.Name not in ["House.BannedPhrases", "House.SetPhrases", '
-    '"House.PlainLanguage", "House.BritishSpelling", "House.EmDash", '
+    '.Name not in ["SayLess.BannedPhrases", "SayLess.SetPhrases", '
+    '"SayLess.PlainLanguage", "SayLess.BritishSpelling", "SayLess.EmDash", '
     '"Google.EmDash", "ai-tells.EmDashUsage", "AiTells.Dash"]'
 )
 

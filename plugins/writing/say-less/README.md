@@ -48,7 +48,7 @@ Vale installs once for each user, outside any project. Every repo and every sess
 - `off` runs no hook.
 - `advise` checks a Markdown or Python file after each write. Claude reads what the check found. It never blocks.
 - `enforce` adds two blocks. Until the skill has loaded, the Write, Edit and NotebookEdit tools wait. Commands that name git, gh, git-spice or a Markdown or Python file wait as well. That includes `git status`, and a heredoc or `sed -i` that writes a doc. A command that names none of them goes ahead, such as `python -c` writing a `.txt` file. The skill loads once a session. A reply that holds an em or en dash goes back for one rewrite. Code in the reply does not count.
-- `vale` adds Vale to the check after a write to a Markdown file. `check_prose.py` runs either way and needs Python and its locked packages alone. It reads Python files too, for their comments and the strings that hold a space. Vale leaves out its House word lists there, since the script reports the same words.
+- `vale` adds Vale to the check after a write to a Markdown file. `check_prose.py` runs either way and needs Python and its locked packages alone. It reads Python files too, for their comments and the strings that hold a space. Vale leaves out its SayLess word lists there, since the script reports the same words.
 - `reviewer` has Claude send a finished file to `prose-review`.
 
 The key reads `hook_mode` because `claude plugin validate` rejects a user setting named `hooks`.
@@ -91,7 +91,7 @@ uvx ruff@0.16.0 check --config .ruff.toml .
 ## Change the rules
 
 - **A package.** Add it to the script header, then run `uv lock --script <script>` and commit the lock file. Do the same for every script that loads the checker. A code owner reviews the lock diff.
-- **A word or a phrase.** Add it to the table in the right file under `skills/prose/references/`. Then run `uv run plugins/writing/say-less/vale/generate_styles.py`, which writes the same lists into the `House` style for Vale.
+- **A word or a phrase.** Add it to the table in the right file under `skills/prose/references/`. Then run `uv run plugins/writing/say-less/vale/generate_styles.py`, which writes the same lists into the `SayLess` style for Vale.
 - **The level of a Vale rule.** Add the rule to `ERROR` in `vale/generate_styles.py` to fail a build. Add it to `OFF` to switch it off, and give the reason in a comment. Then run the generator. A level edited in `.vale.ini` goes on the next run.
 - **A rule that fits no reference.** Add a reference file, and a row for it in the References table in `SKILL.md`.
 - **An example.** Add a real before and after pair to `examples.md`. Real pairs beat made-up ones.
@@ -105,7 +105,7 @@ Where the two conflict, follow `say-less:prose` on voice, shape and banned words
 
 ## Sources and attribution
 
-The rules, hooks, checker and the project style in `House` are original. The plugin keeps the other Vale styles under `vale/styles/` unchanged. Their versions sit in the `Packages` line of `vale/.vale.ini`:
+The rules, hooks, checker and the `SayLess` Vale style are original. The plugin keeps the other Vale styles under `vale/styles/` unchanged. Their versions sit in the `Packages` line of `vale/.vale.ini`:
 
 | Style | Source | Licence |
 | --- | --- | --- |

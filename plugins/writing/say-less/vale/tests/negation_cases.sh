@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cases for House.Negations and House.HiddenClause. Exits non-zero if any
+# Cases for SayLess.Negations and SayLess.HiddenClause. Exits non-zero if any
 # case mismatches.
 set -uo pipefail
 
@@ -70,7 +70,7 @@ hidden=(
   "pass|The app keeps no state in memory."
 )
 
-run_cases House.Negations "${negations[@]}"
-run_cases House.HiddenClause "${hidden[@]}"
+run_cases SayLess.Negations "${negations[@]}"
+run_cases SayLess.HiddenClause "${hidden[@]}"
 
 exit "$fail"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cases for House.Commas. Exits non-zero if any case mismatches.
+# Cases for SayLess.Commas. Exits non-zero if any case mismatches.
 set -uo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -26,7 +26,7 @@ for case in "${cases[@]}"; do
 done
 
 flagged=$(uvx --from vale==3.31.0 vale --config="$root/.vale.ini" \
-  --filter='.Name == "House.Commas"' --output=line "$tmp/cases.md" |
+  --filter='.Name == "SayLess.Commas"' --output=line "$tmp/cases.md" |
   cut -d: -f2 | sort -u)
 
 line=1
