@@ -24,7 +24,7 @@ The standard is in `references/standards.md`. Read it before you add or move a p
 - **A page holds one Diátaxis mode.** Propose a split on finding a second mode in a draft, edit or sweep. `references/single-concern.md` has the signs and the pushback.
 - **Fix the page in the change.** A code change that makes a page wrong fixes it in the same change.
 - **Keep what you do not own.** Keep unknown frontmatter keys, the `verified` history and text a person wrote.
-- **Ask before** you deprecate, move or delete a page. Write and edit the rest directly.
+- **Ask before** you deprecate, move or delete a page. A request from the user to fix, move or tidy that page is the yes. Write and edit the rest directly.
 
 ## Voice
 
@@ -55,7 +55,7 @@ Where the docs hold nothing on the topic, say so. Never fill the gap from genera
 2. **Choose the type with the decision tree** in `references/standards.md`. The type sets the folder. State the type and the reason in one line. Propose linked pages before you write if the source holds more than one mode.
 3. **Write the frontmatter first.** It holds `type`, `title`, `description`, `status: draft` and `generated`. Add `tags` and `sources` where they help.
 4. **Lay out the page** as `references/page-shape.md` says. Put the point first. Then say why it matters and give the detail.
-5. **Write what you know, and no more.** Mark a missing fact as `**To confirm:** owner`. List the gaps for the user.
+5. **Write what you know, and no more.** Add no figure the source lacks. That includes a sum or a ratio you work out from its numbers. Give such a sum in your reply, where the user can check it. Mark a missing fact as `**To confirm:** owner`. List the gaps for the user.
 6. **Add the page to its folder `index.md`,** with its `description`. Add a line to `docs/log.md` under today.
 7. **Report** the path, the type and the gaps. A person must verify the page before it is `stable`.
 
@@ -67,7 +67,7 @@ A decision record or a new line in the glossary follows `references/decisions.md
 2. **If the meaning changed,** set `generated` in the same edit. Leave `verified` as it is. An entry older than `generated.at` then shows the page needs a new check.
 3. **If the meaning holds and the words or format changed,** leave `generated` alone.
 4. Where the change adds a second mode, say so first and offer a linked page.
-5. If you think another page replaces this one, propose `status: deprecated` with `superseded_by`. Ask before you make the change. When a page moves, leave a short deprecated page at the old path.
+5. If you think another page replaces this one, propose `status: deprecated` with `superseded_by`. Ask before you make the change, unless the user asked for it. When a page moves, leave a short deprecated page at the old path.
 6. Give correct frontmatter to a page you edit that has none or the wrong keys. Infer `type` from the decision tree. A missing `status` is `draft` unless the user says they trust the page. That fix alone leaves `generated` alone.
 
 ## Verify on request
