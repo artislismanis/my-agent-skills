@@ -25,7 +25,7 @@ for case in "${cases[@]}"; do
   printf '%s\n\n' "${case#*|}" >>"$tmp/cases.md"
 done
 
-flagged=$(uvx --from vale==3.22.0 vale --config="$root/.vale.ini" \
+flagged=$(uvx --from vale==3.31.0 vale --config="$root/.vale.ini" \
   --filter='.Name == "House.Commas"' --output=line "$tmp/cases.md" |
   cut -d: -f2 | sort -u)
 

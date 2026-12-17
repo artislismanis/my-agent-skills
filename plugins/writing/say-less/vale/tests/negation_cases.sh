@@ -17,7 +17,7 @@ run_cases() {
     printf '%s\n\n' "${case#*|}" >>"$tmp/cases.md"
   done
   local flagged
-  flagged=$(uvx --from vale==3.22.0 vale --config="$root/.vale.ini" \
+  flagged=$(uvx --from vale==3.31.0 vale --config="$root/.vale.ini" \
     --filter=".Name == \"$rule\"" --output=line "$tmp/cases.md" |
     cut -d: -f2 | sort -u)
   local line=1

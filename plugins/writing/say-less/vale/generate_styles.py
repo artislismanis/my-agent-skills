@@ -49,6 +49,18 @@ OFF = frozenset(
         "ai-tells.FigurativeHolds",
         # Flags failure, hook, fire and dead.
         "alex.ProfanityUnlikely",
+        # Rules new in the 2026-12 package releases that repeat a check
+        # already on, or misfire on docs. Adverbs repeats AiTells.Adverb,
+        # EmDashUsage repeats House.EmDash, Gendered repeats GenderBias.
+        "write-good.Adverbs",
+        "ai-tells.EmDashUsage",
+        "alex.Gendered",
+        # Code blocks keep the width the code has.
+        "Google.CodeLineLength",
+        # Scores such as 4/5 and paths are not a slash between words.
+        "Google.Slashes",
+        # Markdown source keeps straight quotes.
+        "proselint.CurlyQuotes",
         # The same passive voice `Google.Passive` reports, twice over.
         "write-good.Passive",
         "AiTells.Passive",

@@ -32,9 +32,9 @@ sh ~/.claude/plugins/cache/my-agent-skills/say-less/<version>/hooks/setup.sh
 
 Until it has run, each hook fails, names the command and lets the write go ahead. Only the guard blocks a call. A fault in `uv` or Python never does. A session that starts before it has run says so once, and Claude offers the command. Where `uv` or that Python is missing, a session in either of those modes says so once at the start, with the install command, and Claude offers it. Each call after that shows a hook error, and the write goes ahead.
 
-The `vale` setting needs Vale on `PATH` as well. Install it with `uv tool install vale==3.22.0 && vale --version`. The PyPI package fetches the Vale binary on its first run, so `vale --version` does that download in the command you approve. The plugin never downloads Vale itself, since a lock file cannot pin a binary by hash. Where Vale is missing, the hook says so and the write goes ahead. The skill then offers the install command, which you approve like any other.
+The `vale` setting needs Vale on `PATH` as well. Install it with `uv tool install vale==3.31.0 && vale --version`. The PyPI package fetches the Vale binary on its first run, so `vale --version` does that download in the command you approve. The plugin never downloads Vale itself, since a lock file cannot pin a binary by hash. Where Vale is missing, the hook says so and the write goes ahead. The skill then offers the install command, which you approve like any other.
 
-Vale installs once for each user, outside any project. Every repo and every session then finds it. The styles pass their tests on Vale 3.22. The hook warns about any other release. In a devcontainer, add the install command to its setup.
+Vale installs once for each user, outside any project. Every repo and every session then finds it. The styles pass their tests on Vale 3.31. The hook warns about any other release. In a devcontainer, add the install command to its setup.
 
 ## Settings
 
@@ -105,7 +105,7 @@ Where the two conflict, follow `say-less:prose` on voice, shape and banned words
 
 ## Sources and attribution
 
-The rules, hooks, checker and House style are original. The other Vale styles under `vale/styles/` are vendored unchanged at the versions in the `Packages` line of `vale/.vale.ini`:
+The rules, hooks, checker and the project style in `House` are original. The plugin keeps the other Vale styles under `vale/styles/` unchanged. Their versions sit in the `Packages` line of `vale/.vale.ini`:
 
 | Style | Source | Licence |
 | --- | --- | --- |

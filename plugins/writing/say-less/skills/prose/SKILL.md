@@ -26,7 +26,7 @@ Hard limits:
 - One comma a sentence, a plain list apart. A plain list joins the last item with "and" or "or". It takes no comma in front of that word.
 - Never write a semicolon. Use a full stop and start a new sentence.
 - Most words run to one or two syllables. Cut the long word before the long sentence.
-- No noun with more than one noun in front of it. Say "the filter on country in the user query", never "the user query country filter".
+- No noun with more than one noun in front of it. Say "the filter on country in the report", never "the report country filter".
 - No possessive 's on a thing. Tables, jobs and files take of, in, on or for.
 - A thing does not do a person's verb. Show, name and cover belong to a person and never to a report. Say "the figures in the legacy report". Holding and carrying are fine for a thing, and so are saying and deciding.
 - Name who does the verb. Say "the job writes the row", with the actor in front.
@@ -72,7 +72,7 @@ Pass a budget only where one fact forces it, and say which fact. Nothing goes pa
 Answer first. Then why, with the context a reader needs to check it. Then stop. No bold labels, no closing line, no closing question and no restating the question.
 <!-- vale on -->
 
-- A decision goes out as a 1-3-1. First, one issue. Give only the context the user needs to decide from the text alone. Then three options, one line each with its cost. Include every option the user gave you. Then one recommendation. Put it first among the options, and say what you checked to back it.
+- A decision goes out as a 1-3-1. First, one issue. Make it self-contained and cover every critical fact. The user then decides from the text alone. Then three options, one line each with its cost. Include every option the user gave you. Then one recommendation. Put it first among the options, and say what you checked to back it.
 - Bullets: five at most, one idea each and for like things only.
 - Paragraphs: three sentences at most.
 - One fact appears once per document. Chat may repeat state across turns, because turns scroll away.
@@ -117,7 +117,7 @@ Where the `vale` setting is on, run Vale too. Give the path from the repo root. 
 vale --config ${CLAUDE_PLUGIN_ROOT}/vale/.vale.ini <path>
 ```
 
-Where `vale` is missing, offer to install it with `uv tool install vale==3.22.0 && vale --version` and let the user approve the command. It installs once for the user, outside any project. Never fetch Vale another way.
+Where `vale` is missing, offer to install it with `uv tool install vale==3.31.0 && vale --version` and let the user approve the command. It installs once for the user, outside any project. Never fetch Vale another way.
 
 Cut the first sentence if it announces and the last if it recaps. Read every sentence aloud. Where the `reviewer` setting is on, send the file to the `say-less:prose-review` agent. Do that twice at most. For each fault a reviewer flags, check the whole file for others like it.
 

@@ -22,8 +22,8 @@ PLUGIN = Path(__file__).resolve().parent.parent
 VALE_CONFIG = PLUGIN / "vale/.vale.ini"
 # The vendored styles are tested on this release. Another one can read a rule
 # differently, so the hook warns about it.
-VALE_RELEASE = "3.22"
-INSTALL = "Install it with `uv tool install vale==3.22.0 && vale --version`."
+VALE_RELEASE = "3.31"
+INSTALL = "Install it with `uv tool install vale==3.31.0 && vale --version`."
 # The checker reports these word lists and dashes itself, so Vale leaves them out.
 VALE_FILTER = (
     '.Name not in ["House.BannedPhrases", "House.SetPhrases", '

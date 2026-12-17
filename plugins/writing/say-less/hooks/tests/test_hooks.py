@@ -468,7 +468,7 @@ class TestAfterWrite:
         # The hook runs the `vale` a user installed. The test stands one in.
         shim = tmp_path / "bin" / "vale"
         shim.parent.mkdir()
-        shim.write_text('#!/bin/sh\nexec uvx --quiet --from vale==3.22.0 vale "$@"\n')
+        shim.write_text('#!/bin/sh\nexec uvx --quiet --from vale==3.31.0 vale "$@"\n')
         shim.chmod(0o755)
         monkeypatch.setenv("PATH", f"{shim.parent}{os.pathsep}{os.environ['PATH']}")
         dash.write_text("We hold the account figures \u2014 here.\n")
@@ -492,7 +492,7 @@ class TestAfterWrite:
         monkeypatch.setenv("PATH", f"{fake.parent}{os.pathsep}{os.environ['PATH']}")
         report = self.report(project, dash, vale="true")
         assert "Vale 3.9.1 is installed" in report
-        assert "uv tool install vale==3.22.0" in report
+        assert "uv tool install vale==3.31.0" in report
 
     def test_runs_the_checker_beside_vale(self, project, tmp_path, monkeypatch):
         """Vale adds to the checker and never stands in for it."""
@@ -559,7 +559,7 @@ class TestAfterWrite:
         monkeypatch.setenv("PATH", "")
         report = self.report(project, dash, vale="true")
         assert "Vale is not installed" in report
-        assert "uv tool install vale==3.22.0" in report
+        assert "uv tool install vale==3.31.0" in report
 
 
 # The gate runs on these tools alone in the tests that empty `PATH`.

@@ -16,7 +16,7 @@
     "vale": {
       "type": "boolean",
       "title": "Run Vale",
-      "description": "Run Vale with the plugin config after each write. Needs Vale on PATH: uv tool install vale==3.22.0 && vale --version.",
+      "description": "Run Vale with the plugin config after each write. Needs Vale on PATH: uv tool install vale==3.31.0 && vale --version.",
       "default": false
     },
     "reviewer": {

@@ -42,7 +42,7 @@ Hard limits, checked before sending:
 - Most words run to one or two syllables. Cut the long word before the long sentence. One syllable costs what two or three words cost.
 - No more than one word in ten runs past two syllables.
 - Never write a semicolon. Use a full stop and start a new sentence.
-- No noun with more than one noun in front of it. Say "the filter on country in the user query", never "the user query country filter".
+- No noun with more than one noun in front of it. Say "the filter on country in the report", never "the report country filter".
 - No possessive 's on a thing. Tables, jobs and files take of, in, on or for.
 - A thing does not do a person's verb. Show, name and cover belong to a person and never to a report. Say "the figures in the legacy report". Holding and carrying are fine for a thing, and so are saying and deciding.
 - Name who does the verb. Say "the job writes the row", with the actor in front.
@@ -60,7 +60,7 @@ The answer in the first sentence. Then why, with the context a reader needs to c
 <!-- vale on -->
 
 - The reply is the artefact. Never describe the work that made it.
-- A decision goes out as a 1-3-1. First, one issue. Give only the context the user needs to decide from the reply alone. Then three options, one line each with its cost. Include every option the user gave you. Then one recommendation. Put it first among the options, and say what you checked to back it.
+- A decision goes out as a 1-3-1. First, one issue. Make it self-contained and cover every critical fact. The user then decides from the reply alone. Then three options, one line each with its cost. Include every option the user gave you. Then one recommendation. Put it first among the options, and say what you checked to back it.
 - One decision at a time. Use a question tool where there is one. The user then answers in one move.
 - Bullets: five at most, one idea each and for like things only.
 - Paragraphs: three sentences at most.
@@ -71,7 +71,7 @@ The answer in the first sentence. Then why, with the context a reader needs to c
 - Never drop a fact to fit the cap. Move it to a file and give the path.
 - Findings from an agent: the worst five in the reply. Write the rest to a file and give the path.
 
-Tool calls carry no commentary. Where work runs past a few minutes, one short line says what you are on.
+Tool calls carry no commentary. Where work runs past five minutes, one short line says what you are on.
 
 ## Mistakes
 
