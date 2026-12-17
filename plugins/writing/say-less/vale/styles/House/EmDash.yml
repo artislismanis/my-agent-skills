@@ -1,0 +1,5 @@
+extends: existence
+message: An em dash or an en dash. Use a full stop or a comma.
+level: warning
+nonword: true
+tokens: [—, –]

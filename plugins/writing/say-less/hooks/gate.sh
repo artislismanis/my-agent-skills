@@ -1,0 +1,127 @@
+#!/bin/sh
+# Start the Python behind one hook only where it has work to do.
+#
+# Usage: gate.sh EVENT
+#
+# Every hook pays the start of uv and Python, and most calls do nothing, so a
+# check in sh settles those first. It may let through a call the Python then
+# passes, but it never stops one the Python would act on: where it cannot read
+# a setting, it starts the Python. Which commands the guard blocks is the
+# Python's call alone, so the two cannot drift apart.
+
+event=$1
+payload=$(cat)
+setup="sh '$(cd "$(dirname "$0")" && pwd)/setup.sh'"
+. "$(dirname "$0")/uv.sh"
+
+case $event in
+PreToolUse)
+	modes="enforce"
+	script=guard_prose_style.py
+	pattern=
+	;;
+PostToolUse)
+	modes="advise enforce"
+	script=prose_after_write.py
+	pattern='"file_path" *: *"[^"]*\.(md|py)"'
+	;;
+SessionStart)
+	# The hooks fail on every call without uv, Python 3.12 or the packages, so
+	# the session says so once.
+	modes="advise enforce"
+	;;
+Stop)
+	modes="enforce"
+	script=guard_reply_prose.py
+	# The payload can carry a dash raw or escaped.
+	pattern='—|–|\\u201[34]'
+	;;
+*)
+	exit 0
+	;;
+esac
+
+normal() {
+	printf '%s' "$1" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]'
+}
+
+# The project file wins over the user setting, as prose_settings.load reads
+# them, and a value that is not a mode leaves the user setting in place. A
+# file the sed cannot read for sure, such as one naming the key twice or a
+# value with an escape, starts the Python, which parses it.
+file="$CLAUDE_PROJECT_DIR/.claude/say-less.json"
+mode=$(normal "$CLAUDE_PLUGIN_OPTION_HOOK_MODE")
+case $mode in
+off | advise | enforce) ;;
+*) mode=advise ;;
+esac
+if [ -z "$CLAUDE_PROJECT_DIR" ]; then
+	mode=unknown
+elif [ -f "$file" ]; then
+	keys=$(grep -o '"hook_mode"' "$file" | wc -l)
+	value=$(LC_ALL=C sed -nE 's/.*"hook_mode"[[:space:]]*:[[:space:]]*"([^"\\]*)".*/\1/p' "$file")
+	if [ "$keys" -gt 1 ] || { [ "$keys" -eq 1 ] && [ -z "$value" ]; }; then
+		mode=unknown
+	elif [ "$keys" -eq 1 ]; then
+		case $(normal "$value") in
+		off | advise | enforce) mode=$(normal "$value") ;;
+		esac
+	fi
+fi
+
+case " $modes unknown " in
+*" $mode "*) ;;
+*) exit 0 ;;
+esac
+
+if [ "$event" = SessionStart ]; then
+	warning=
+	if ! command -v uv >/dev/null 2>&1; then
+		warning="say-less: uv is not on PATH, so the prose hooks cannot run. Install it once per machine: https://docs.astral.sh/uv/getting-started/installation/"
+	elif ! uv python find --no-config --no-python-downloads "$python" >/dev/null 2>&1; then
+		warning="say-less: uv finds no Python 3.12 or later, so the prose hooks cannot run. Install one once per machine: uv python install 3.12"
+	else
+		# The same flags as the run below, so the warning shows wherever a hook fails.
+		for lock in "$(dirname "$0")"/*.py.lock; do
+			if ! uv sync $isolated --locked --offline --quiet \
+				--script "${lock%.lock}" >/dev/null 2>&1; then
+				warning="say-less: the hook packages are not on this machine yet, so the prose hooks cannot run. Fetch them once: $setup"
+				break
+			fi
+		done
+		[ -n "$warning" ] || exit 0
+	fi
+	printf '{"systemMessage": "%s", "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "%s Offer the install command, which the user approves."}}\n' "$warning" "$warning"
+	exit 0
+fi
+
+# The paths of the session can hold anything, so only the call is read.
+if [ -n "$pattern" ]; then
+	printf '%s' "$payload" |
+		LC_ALL=C sed -E 's/"(cwd|transcript_path)" *: *"[^"]*"//g' |
+		LC_ALL=C grep -Eq -- "$pattern" || exit 0
+fi
+
+# A hook never downloads at run time, so it runs offline on the packages
+# setup.sh fetched.
+#
+# The guard blocks a call with exit 2, and uv exits 2 too where it cannot
+# start Python. Only the guard writes to the file in SAY_LESS_BLOCKED, so any
+# other failure lets the call go ahead with the setup command beside the error.
+blocked=$(mktemp) || {
+	printf 'say-less: the hook could not run, so the call goes ahead.\n' >&2
+	exit 1
+}
+printf '%s' "$payload" |
+	SAY_LESS_BLOCKED=$blocked uv run $isolated --locked --offline --quiet --script "$(dirname "$0")/$script"
+status=$?
+decided=
+[ -s "$blocked" ] && decided=block
+rm -f "$blocked"
+if [ "$status" -eq 0 ]; then
+	exit 0
+elif [ "$status" -eq 2 ] && [ "$event" = PreToolUse ] && [ "$decided" = block ]; then
+	exit 2
+fi
+printf 'say-less: the hook could not run, so the call goes ahead. Fetch its packages once: %s\n' "$setup" >&2
+exit 1

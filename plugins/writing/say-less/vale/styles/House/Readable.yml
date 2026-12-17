@@ -1,0 +1,7 @@
+extends: readability
+message: Flesch-Kincaid grade %s. The target is 6.
+level: warning
+grade: 6
+
+metrics:
+  - Flesch-Kincaid

@@ -34,6 +34,11 @@
         "sha": "e42f0f6fef2fdbd98fc92e5cd6c3cbea55b65b38"
       },
       "description": "Worktrunk's Claude plugin, pinned to the tag the starter's wt binary uses: wt activity markers, worktree hooks and config guidance."
+    },
+    {
+      "name": "say-less",
+      "source": "./plugins/writing/say-less",
+      "description": "Plain-words prose style for everything you and your agents write: a skill, a reviewer agent, an output style, write hooks and a Vale config."
     }
   ]
 }

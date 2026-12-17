@@ -1,0 +1,989 @@
+"""Cases for the three hooks and the settings they read."""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+from typing import ClassVar
+
+import pytest
+
+HOOKS = Path(__file__).resolve().parent.parent
+
+LOAD = {
+    "type": "assistant",
+    "message": {
+        "role": "assistant",
+        "content": [
+            {
+                "type": "tool_use",
+                "id": "t1",
+                "name": "Skill",
+                "input": {"skill": "say-less:prose"},
+            },
+        ],
+    },
+}
+
+
+def result(*, error: bool = False) -> dict:
+    """Build the transcript entry for the result of the Skill call in `LOAD`.
+
+    Returns:
+        The entry.
+
+    """
+    block = {"type": "tool_result", "tool_use_id": "t1", "content": "Launching"}
+    if error:
+        block["is_error"] = True
+    return {"type": "user", "message": {"role": "user", "content": [block]}}
+
+
+LOADED = result()
+CHAT = {
+    "type": "user",
+    "message": {"role": "user", "content": [{"type": "text", "text": "edit the docs"}]},
+}
+
+
+def slash(name: str) -> dict:
+    """Build a transcript entry for one slash command the user typed.
+
+    Returns:
+        The entry.
+
+    """
+    text = f"<command-message>{name}</command-message>\n<command-name>/{name}</command-name>"
+    return {"type": "user", "message": {"role": "user", "content": text}}
+
+
+SLASH = slash("say-less:prose")
+SLASH_BLOCKS = {
+    "type": "user",
+    "message": {
+        "role": "user",
+        "content": [{"type": "text", "text": SLASH["message"]["content"]}],
+    },
+}
+QUOTED_SLASH = {
+    "type": "assistant",
+    "message": {
+        "role": "assistant",
+        "content": [{"type": "text", "text": SLASH["message"]["content"]}],
+    },
+}
+
+
+def skill_call(name: str) -> dict:
+    """Build a transcript entry for one Skill call.
+
+    Returns:
+        The entry.
+
+    """
+    entry = json.loads(json.dumps(LOAD))
+    entry["message"]["content"][0]["input"]["skill"] = name
+    return entry
+
+
+def write_jsonl(path: Path, *entries: dict, tail: str = "") -> Path:
+    """Write a transcript of the given entries.
+
+    Returns:
+        The path written.
+
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(e) + "\n" for e in entries) + tail)
+    return path
+
+
+def run(hook: str, payload: dict | str, project: Path, **options: str):
+    """Run one hook as Claude Code would.
+
+    Returns:
+        The finished process.
+
+    """
+    env = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_")}
+    env["CLAUDE_PROJECT_DIR"] = str(project)
+    env.update({f"CLAUDE_PLUGIN_OPTION_{k.upper()}": v for k, v in options.items()})
+    stdin = payload if isinstance(payload, str) else json.dumps(payload)
+    return subprocess.run(
+        [sys.executable, str(HOOKS / hook)],
+        input=stdin,
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
+    )
+
+
+@pytest.fixture
+def project(tmp_path):
+    """Provide an empty project directory.
+
+    Returns:
+        The directory.
+
+    """
+    root = tmp_path / "project"
+    root.mkdir()
+    return root
+
+
+def set_project(project: Path, **settings: object) -> None:
+    """Write the project settings file."""
+    (project / ".claude").mkdir(exist_ok=True)
+    (project / ".claude/say-less.json").write_text(json.dumps(settings))
+
+
+class TestGuard:
+    """The skill-load gate under `enforce`."""
+
+    @staticmethod
+    def gate(project, transcript, tool="Write", command="", agent="", **options):
+        """Run the gate on one call.
+
+        Returns:
+            The exit code of the hook.
+
+        """
+        payload = {
+            "transcript_path": str(transcript),
+            "tool_name": tool,
+            "tool_input": {"command": command, "file_path": str(project / "a.md")},
+        }
+        if agent:
+            payload["agent_id"] = agent
+        options.setdefault("hook_mode", "enforce")
+        return run("guard_prose_style.py", payload, project, **options).returncode
+
+    @pytest.mark.parametrize(
+        ("entries", "tail", "want"),
+        [
+            ([CHAT], "", 2),
+            ([skill_call("jira-workflow"), LOADED], "", 2),
+            ([LOAD, LOADED], "", 0),
+            ([skill_call("prose"), LOADED], "", 0),
+            ([LOAD, LOADED], '{"type":"assistant","message":{"role":"assis', 0),
+            ([LOAD], "", 2),
+            ([LOAD, result(error=True)], "", 2),
+            ([SLASH], "", 0),
+            ([SLASH_BLOCKS], "", 0),
+            ([QUOTED_SLASH], "", 2),
+            ([slash("say-less:other")], "", 2),
+        ],
+    )
+    def test_reads_the_load(self, project, tmp_path, entries, tail, want):
+        """Reads the load."""
+        transcript = write_jsonl(tmp_path / "t.jsonl", *entries, tail=tail)
+        assert self.gate(project, transcript) == want
+
+    def test_a_quoted_path_is_no_load(self, project, tmp_path):
+        """A quoted path is no load."""
+        diff = (
+            "+if grep -qE 'Base directory for this skill: .*/skills/prose'\n"
+            "diff --git a/skills/prose/SKILL.md b/skills/prose/SKILL.md\n"
+        )
+        entry = {
+            "type": "user",
+            "message": {
+                "role": "user",
+                "content": [
+                    {"type": "tool_result", "tool_use_id": "t3", "content": diff}
+                ],
+            },
+        }
+        transcript = write_jsonl(tmp_path / "t.jsonl", entry)
+        assert self.gate(project, transcript) == 2
+
+    @pytest.mark.parametrize("tool", ["Edit", "NotebookEdit"])
+    def test_gates_every_write_tool(self, project, tmp_path, tool):
+        """Gates every write tool."""
+        transcript = write_jsonl(tmp_path / "t.jsonl", CHAT)
+        assert self.gate(project, transcript, tool=tool) == 2
+
+    def test_a_missing_transcript_passes(self, project, tmp_path):
+        """A missing transcript passes."""
+        assert self.gate(project, tmp_path / "gone.jsonl") == 0
+
+    def test_a_read_passes(self, project, tmp_path):
+        """A read passes."""
+        transcript = write_jsonl(tmp_path / "t.jsonl", CHAT)
+        assert self.gate(project, transcript, tool="Read") == 0
+
+    def test_bad_input_passes(self, project):
+        """Bad input passes."""
+        assert (
+            run(
+                "guard_prose_style.py", "not json", project, hook_mode="enforce"
+            ).returncode
+            == 0
+        )
+
+    @pytest.mark.parametrize(
+        ("parent", "child", "agent", "want"),
+        [
+            ([CHAT], [LOAD, LOADED], "a1", 0),
+            ([LOAD, LOADED], [CHAT], "a1", 0),
+            ([LOAD, LOADED], [CHAT], "a2", 0),
+            ([CHAT], [CHAT], "a1", 2),
+            ([CHAT], [LOAD, LOADED], "", 2),
+        ],
+    )
+    def test_reads_the_files_of_the_agent_and_its_parent(
+        self, project, tmp_path, parent, child, agent, want
+    ):
+        """A load by the calling agent or by its parent counts."""
+        transcript = write_jsonl(tmp_path / "s.jsonl", *parent)
+        write_jsonl(tmp_path / "s/subagents/agent-a1.jsonl", *child)
+        assert self.gate(project, transcript, agent=agent) == want
+
+    BLOCKED_COMMANDS: ClassVar = [
+        'git commit -m "fix the thing"',
+        "git status",
+        "git log --oneline -5",
+        "cd docs && git commit -m x",
+        "git -C /workspaces/repo commit -m x",
+        "/usr/bin/git commit -m x",
+        "/usr/lib/git-core/git-commit -m x",
+        "GIT_EDITOR=true git commit",
+        "env -i git commit -m x",
+        "sudo -u bob git commit -m x",
+        "xargs git commit -m x",
+        "if true; then git commit -m x; fi",
+        "git \\\n  commit -m x",
+        'bash -euo pipefail -c "git commit -m x"',
+        'eval "git commit -m x"',
+        'ssh host "git commit -m x"',
+        "echo msg | git commit-tree HEAD^{tree} -p HEAD",
+        "git notes --ref review add -m t",
+        "git ci -m x",
+        "git -c alias.x=commit x -m y",
+        'grep -rn "git commit" docs/',
+        "x=`git commit -m wip`",
+        'echo "$(gh pr create --fill)"',
+        "gh pr create --title x --body y",
+        "gh api graphql -F query=@m.graphql",
+        "gh release create v1 notes-t x",
+        "gs branch submit --fill",
+        "gs ls",
+        "git spice stack submit",
+        "cat > docs/README.md <<'EOF'\nWe leverage it.\nEOF",
+        "sed -i 's/a/b/' notes.md",
+        "echo x | tee src/job.py",
+        "python -c \"open('a.md', 'w').write('x')\"",
+    ]
+
+    @pytest.mark.parametrize("command", BLOCKED_COMMANDS)
+    def test_blocks_a_command_that_names_a_tool(self, project, tmp_path, command):
+        """Blocks a command that names git, gh or git-spice, wherever it sits."""
+        transcript = write_jsonl(tmp_path / "t.jsonl", CHAT)
+        assert self.gate(project, transcript, tool="Bash", command=command) == 2
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "uv run --active --no-sync pytest",
+            "ls -la",
+            "cat .gitignore",
+            "echo the digits",
+            "curl https://github.com/o/r",
+            "rg logs/ -n",
+            "pre-commit run --all-files",
+            "cd ~/git/foo && ls",
+            "gsutil cp gs://bucket/x .",
+            "ls docs/gh-pages",
+        ],
+    )
+    def test_passes_a_command_that_does_not(self, project, tmp_path, command):
+        """Passes a command that names none of them."""
+        transcript = write_jsonl(tmp_path / "t.jsonl", CHAT)
+        assert self.gate(project, transcript, tool="Bash", command=command) == 0
+
+    @pytest.mark.parametrize("mode", ["off", "advise"])
+    def test_passes_below_enforce(self, project, tmp_path, mode):
+        """Passes below enforce."""
+        transcript = write_jsonl(tmp_path / "t.jsonl", CHAT)
+        assert self.gate(project, transcript, hook_mode=mode) == 0
+
+    def test_passes_by_default(self, project, tmp_path):
+        """Passes by default."""
+        transcript = write_jsonl(tmp_path / "t.jsonl", CHAT)
+        assert self.gate(project, transcript, hook_mode="") == 0
+
+    def test_the_project_file_wins(self, project, tmp_path):
+        """The project file wins."""
+        transcript = write_jsonl(tmp_path / "t.jsonl", CHAT)
+        set_project(project, hook_mode="off")
+        assert self.gate(project, transcript, hook_mode="enforce") == 0
+        set_project(project, hook_mode="enforce")
+        assert self.gate(project, transcript, hook_mode="off") == 2
+
+    def test_a_project_file_with_a_byte_order_mark_still_enforces(self, project, tmp_path):
+        """A byte-order mark from a Windows editor keeps the file's mode."""
+        transcript = write_jsonl(tmp_path / "t.jsonl", CHAT)
+        (project / ".claude").mkdir(exist_ok=True)
+        (project / ".claude/say-less.json").write_text('﻿{"hook_mode": "enforce"}', encoding="utf-8")
+        assert self.gate(project, transcript, hook_mode="advise") == 2
+
+    @pytest.mark.parametrize("project_mode", [None, "enforced"])
+    def test_a_bad_project_mode_keeps_the_user_mode(
+        self, project, tmp_path, project_mode
+    ):
+        """A project mode that is not a mode leaves the user setting in place."""
+        transcript = write_jsonl(tmp_path / "t.jsonl", CHAT)
+        set_project(project, hook_mode=project_mode)
+        assert self.gate(project, transcript, hook_mode="enforce") == 2
+
+    def test_skips_an_excluded_file(self, project, tmp_path):
+        """Skips an excluded file."""
+        transcript = write_jsonl(tmp_path / "t.jsonl", CHAT)
+        assert self.gate(project, transcript, exclude='["*.md"]') == 0
+        assert self.gate(project, transcript, exclude="docs/*, *.md") == 0
+        assert self.gate(project, transcript, exclude="*.py") == 2
+
+
+class TestReply:
+    """The dash check on a reply under `enforce`."""
+
+    @staticmethod
+    def decision(project, reply, *, active=False, hook_mode="enforce"):
+        """Run the reply check on one reply.
+
+        Returns:
+            `block` or `pass`.
+
+        """
+        payload = {"stop_hook_active": active, "last_assistant_message": reply}
+        out = run("guard_reply_prose.py", payload, project, hook_mode=hook_mode).stdout
+        return json.loads(out)["decision"] if out.strip() else "pass"
+
+    @pytest.mark.parametrize(
+        ("reply", "want"),
+        [
+            ("The job writes the report to the Volume.", "pass"),
+            ("", "pass"),
+            ("The pre-commit run passes.", "pass"),
+            ("The run passes — and the report lands.", "block"),
+            ("The run passes \u2013 and the report lands.", "block"),
+            ("It takes 2\u20133 runs.", "block"),
+            ("The log reads:\n```\nrun \u2014 done\n```\nIt passed.", "pass"),
+            ("The flag is `a \u2014 b`.", "pass"),
+            ("Run ``a \u2014 b`` now.", "pass"),
+            ("Run this:\n\n    a \u2014 b\n\nDone.", "pass"),
+            ("The log reads:\n~~~\nrun \u2014 done\n~~~\nIt passed.", "pass"),
+            ("A fence:\n````\n```\nrun \u2014 done\n```\n````\nIt passed.", "pass"),
+            ("A fence:\n````\n```\nrun\n```\n````\nIt passed \u2014 twice.", "block"),
+            ("An open fence:\n```\nrun \u2014 done\n", "pass"),
+            ("Wrap it in ``` then run it \u2014 done.", "block"),
+            ("word " * 120, "pass"),
+        ],
+    )
+    def test_checks_the_reply(self, project, reply, want):
+        """Checks the reply."""
+        assert self.decision(project, reply) == want
+
+    def test_blocks_once_a_turn(self, project):
+        """Blocks once a turn."""
+        assert self.decision(project, "A reply — here.", active=True) == "pass"
+
+    def test_passes_below_enforce(self, project):
+        """Passes below enforce."""
+        assert self.decision(project, "A reply — here.", hook_mode="advise") == "pass"
+
+
+class TestAfterWrite:
+    """The report after a write under `advise` and `enforce`."""
+
+    @staticmethod
+    def report(project, path, **options):
+        """Run the report on one file.
+
+        Returns:
+            The report, or empty where the hook stays quiet.
+
+        """
+        payload = {"tool_input": {"file_path": str(path)}}
+        out = run("prose_after_write.py", payload, project, **options).stdout
+        if not out.strip():
+            return ""
+        return json.loads(out)["hookSpecificOutput"]["additionalContext"]
+
+    @pytest.fixture
+    def dash(self, project):
+        """Write a Markdown file holding an em dash.
+
+        Returns:
+            The path written.
+
+        """
+        path = project / "docs/dash.md"
+        path.parent.mkdir()
+        path.write_text("The report holds the account figures — here.\n")
+        return path
+
+    def test_reports_by_default(self, project, dash):
+        """Reports by default."""
+        assert "Em dash" in self.report(project, dash)
+
+    def test_is_quiet_on_a_clean_file(self, project):
+        """Is quiet on a clean file."""
+        (project / "clean.md").write_text("The job writes one row.\n")
+        assert not self.report(project, project / "clean.md")
+
+    def test_is_quiet_on_a_file_that_is_not_prose(self, project):
+        """Is quiet on a file that is not prose."""
+        (project / "notes.txt").write_text("nothing — to see\n")
+        assert not self.report(project, project / "notes.txt")
+
+    def test_is_quiet_on_a_missing_file(self, project):
+        """Is quiet on a missing file."""
+        assert not self.report(project, project / "missing.md")
+
+    def test_is_quiet_when_off(self, project, dash):
+        """Is quiet when off."""
+        assert not self.report(project, dash, hook_mode="off")
+        set_project(project, hook_mode="off")
+        assert not self.report(project, dash, hook_mode="enforce")
+
+    def test_skips_an_excluded_file(self, project, dash):
+        """Skips an excluded file."""
+        set_project(project, exclude=["docs/*"])
+        assert not self.report(project, dash)
+
+    def test_reports_python_strings(self, project):
+        """Reports python strings."""
+        (project / "a.py").write_text('"""Load the rows — all of them."""\n')
+        assert "Em dash" in self.report(project, project / "a.py")
+
+    @pytest.mark.skipif(shutil.which("uvx") is None, reason="needs uvx")
+    def test_runs_vale_when_on(self, project, dash, tmp_path, monkeypatch):
+        """Runs vale when on."""
+        # The hook runs the `vale` a user installed. The test stands one in.
+        shim = tmp_path / "bin" / "vale"
+        shim.parent.mkdir()
+        shim.write_text('#!/bin/sh\nexec uvx --quiet --from vale==3.22.0 vale "$@"\n')
+        shim.chmod(0o755)
+        monkeypatch.setenv("PATH", f"{shim.parent}{os.pathsep}{os.environ['PATH']}")
+        dash.write_text("We hold the account figures \u2014 here.\n")
+        report = self.report(project, dash, vale="true")
+        assert "Google.We" in report
+        assert "House.EmDash" not in report
+        assert "is installed, and the styles" not in report
+        assert "docs/dash.md" in report
+        assert "/docs/dash.md" not in report
+
+    def test_warns_about_another_vale_release(
+        self, project, dash, tmp_path, monkeypatch
+    ):
+        """Warns about another vale release."""
+        fake = tmp_path / "bin" / "vale"
+        fake.parent.mkdir()
+        fake.write_text(
+            '#!/bin/sh\n[ "$1" = --version ] && echo "vale version 3.9.1"\nexit 0\n'
+        )
+        fake.chmod(0o755)
+        monkeypatch.setenv("PATH", f"{fake.parent}{os.pathsep}{os.environ['PATH']}")
+        report = self.report(project, dash, vale="true")
+        assert "Vale 3.9.1 is installed" in report
+        assert "uv tool install vale==3.22.0" in report
+
+    def test_runs_the_checker_beside_vale(self, project, tmp_path, monkeypatch):
+        """Vale adds to the checker and never stands in for it."""
+        fake = tmp_path / "bin" / "vale"
+        fake.parent.mkdir()
+        fake.write_text("#!/bin/sh\necho 'page.md:1:1:Google.We:We.'\nexit 1\n")
+        fake.chmod(0o755)
+        monkeypatch.setenv("PATH", f"{fake.parent}{os.pathsep}{os.environ['PATH']}")
+        (project / "page.md").write_text("The job modified the rows.\n")
+        report = self.report(project, project / "page.md", vale="true")
+        assert "Google.We" in report
+        assert "Long word: modify" in report
+
+    def test_a_fault_in_the_checker_keeps_the_vale_report(self, monkeypatch):
+        """A fault in the checker thread leaves the report from Vale beside it."""
+        monkeypatch.syspath_prepend(str(HOOKS))
+        import prose_after_write
+
+        def deep(*_):
+            raise RecursionError
+
+        broken = SimpleNamespace(load_patterns=lambda: [], check_file=deep)
+        assert prose_after_write.checker(broken, Path("a.py"), Path()) == ""
+
+    def test_leaves_a_reference_to_both_checks(self, project, tmp_path, monkeypatch):
+        """A reference lists the banned strings, so neither check reads it."""
+        fake = tmp_path / "bin" / "vale"
+        fake.parent.mkdir()
+        fake.write_text(
+            "#!/bin/sh\necho 'x.md:1:1:House.BannedPhrases:just.'\nexit 1\n"
+        )
+        fake.chmod(0o755)
+        monkeypatch.setenv("PATH", f"{fake.parent}{os.pathsep}{os.environ['PATH']}")
+        reference = project / "skills/prose/references/banned-phrases.md"
+        reference.parent.mkdir(parents=True)
+        reference.write_text("- just\n")
+        assert not self.report(project, reference, vale="true")
+
+    def test_runs_the_checker_alone_on_python(self, project, tmp_path, monkeypatch):
+        """Vale reads Markdown alone, so a Python file gets the checker."""
+        fake = tmp_path / "bin" / "vale"
+        fake.parent.mkdir()
+        fake.write_text("#!/bin/sh\necho 'a.py:1:1:Google.We:We.'\nexit 1\n")
+        fake.chmod(0o755)
+        monkeypatch.setenv("PATH", f"{fake.parent}{os.pathsep}{os.environ['PATH']}")
+        (project / "a.py").write_text('"""Load the rows — all of them."""\n')
+        report = self.report(project, project / "a.py", vale="true")
+        assert "Google.We" not in report
+        assert "Em dash" in report
+
+    def test_says_when_vale_fails(self, project, dash, tmp_path, monkeypatch):
+        """A Vale error is reported beside the checker's findings."""
+        fake = tmp_path / "bin" / "vale"
+        fake.parent.mkdir()
+        fake.write_text("#!/bin/sh\necho 'E100 [--config] Runtime error' >&2\nexit 2\n")
+        fake.chmod(0o755)
+        monkeypatch.setenv("PATH", f"{fake.parent}{os.pathsep}{os.environ['PATH']}")
+        report = self.report(project, dash, vale="true")
+        assert "Vale failed: E100 [--config] Runtime error" in report
+        assert "Em dash" in report
+
+    def test_says_when_vale_cannot_run(self, project, dash, monkeypatch):
+        """Says when vale cannot run."""
+        monkeypatch.setenv("PATH", "")
+        report = self.report(project, dash, vale="true")
+        assert "Vale is not installed" in report
+        assert "uv tool install vale==3.22.0" in report
+
+
+# The gate runs on these tools alone in the tests that empty `PATH`.
+GATE_TOOLS = ("sh", "grep", "sed", "head", "tr", "cat", "dirname", "wc", "mktemp", "rm")
+
+
+class TestGate:
+    """The sh gate in front of each hook, which starts no `uv` it can skip."""
+
+    @staticmethod
+    def gate(project, tmp_path, event, payload, *, project_dir=True, **options):
+        """Run the `hooks.json` command for one event with a `uv` that records its start.
+
+        Returns:
+            Whether the gate started `uv`, and the finished process.
+
+        """
+        bin_dir = tmp_path / "bin"
+        bin_dir.mkdir(exist_ok=True)
+        marker = tmp_path / "started"
+        marker.unlink(missing_ok=True)
+        (bin_dir / "uv").write_text(
+            f"#!/bin/sh\ncat >/dev/null\ntouch {marker}\necho out\necho err >&2\nexit 2\n"
+        )
+        (bin_dir / "uv").chmod(0o755)
+        hooks = json.loads((HOOKS / "hooks.json").read_text())["hooks"]
+        command = hooks[event][0]["hooks"][0]["command"]
+        env = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_")}
+        env.update(
+            PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+            CLAUDE_PROJECT_DIR=str(project) if project_dir else "",
+            CLAUDE_PLUGIN_ROOT=str(HOOKS.parent),
+        )
+        env.update({f"CLAUDE_PLUGIN_OPTION_{k.upper()}": v for k, v in options.items()})
+        done = subprocess.run(
+            [shutil.which("sh"), "-c", command],
+            input=payload if isinstance(payload, str) else json.dumps(payload),
+            capture_output=True,
+            text=True,
+            env=env,
+            check=False,
+        )
+        return marker.exists(), done
+
+    WRITE_MD: ClassVar = {"tool_name": "Write", "tool_input": {"file_path": "/p/a.md"}}
+
+    @pytest.mark.parametrize(
+        ("event", "payload", "hook_mode", "want"),
+        [
+            ("PostToolUse", {"tool_input": {"file_path": "/p/a.md"}}, "", True),
+            ("PostToolUse", {"tool_input": {"file_path": "/p/a.py"}}, "advise", True),
+            ("PostToolUse", {"tool_input": {"file_path": "/p/a.md"}}, "off", False),
+            ("PostToolUse", {"tool_input": {"file_path": "/p/a.md"}}, " OFF ", False),
+            ("PostToolUse", {"tool_input": {"file_path": "/p/a.json"}}, "", False),
+            ("PreToolUse", WRITE_MD, "enforce", True),
+            ("PreToolUse", WRITE_MD, "advise", False),
+            ("PreToolUse", WRITE_MD, "enforce\n", True),
+            ("PreToolUse", WRITE_MD, "enforce\r", True),
+            # The guard alone decides which commands it blocks.
+            (
+                "PreToolUse",
+                {"tool_name": "Bash", "tool_input": {"command": "ls"}},
+                "enforce",
+                True,
+            ),
+            (
+                "PreToolUse",
+                {"tool_name": "Bash", "tool_input": {"command": "git log"}},
+                "advise",
+                False,
+            ),
+            ("Stop", {"last_assistant_message": "A reply."}, "enforce", False),
+            (
+                "Stop",
+                {"last_assistant_message": "A reply \u2014 here."},
+                "enforce",
+                True,
+            ),
+            (
+                "Stop",
+                '{"last_assistant_message": "A reply \\u2013 here."}',
+                "enforce",
+                True,
+            ),
+            (
+                "Stop",
+                {"last_assistant_message": "A reply \u2014 here."},
+                "advise",
+                False,
+            ),
+        ],
+    )
+    def test_starts_uv_only_where_the_hook_has_work(
+        self, project, tmp_path, event, payload, hook_mode, want
+    ):
+        """Starts uv only where the hook has work."""
+        started, _ = self.gate(project, tmp_path, event, payload, hook_mode=hook_mode)
+        assert started == want
+
+    @pytest.mark.parametrize(
+        ("project_mode", "hook_mode", "want"),
+        [
+            ("advise", "enforce", False),
+            (" Off ", "enforce", False),
+            ("enforce", "off", True),
+            ("bogus", "enforce", True),
+            ("bogus", "off", False),
+            (None, "off", True),
+        ],
+    )
+    def test_the_project_file_wins(
+        self, project, tmp_path, project_mode, hook_mode, want
+    ):
+        """The gate reads a plain mode from the project file, and starts the hook on any other value."""
+        set_project(project, hook_mode=project_mode)
+        started, _ = self.gate(
+            project, tmp_path, "PreToolUse", self.WRITE_MD, hook_mode=hook_mode
+        )
+        assert started == want
+
+    @pytest.mark.parametrize(
+        "command", [*TestGuard.BLOCKED_COMMANDS, "cd x\x1bgit status"]
+    )
+    def test_starts_uv_on_every_command_the_guard_blocks(
+        self, project, tmp_path, command
+    ):
+        """The gate never skips a command the Python would block."""
+        payload = {"tool_name": "Bash", "tool_input": {"command": command}}
+        started, _ = self.gate(
+            project, tmp_path, "PreToolUse", payload, hook_mode="enforce"
+        )
+        assert started
+
+    def test_starts_on_a_key_it_cannot_read_for_sure(self, project, tmp_path):
+        """A file naming the key twice is left to the Python, which parses it."""
+        (project / ".claude").mkdir()
+        (project / ".claude/say-less.json").write_text(
+            '{"x": {"hook_mode": "off"}, "hook_mode": "enforce"}'
+        )
+        started, _ = self.gate(
+            project, tmp_path, "PreToolUse", self.WRITE_MD, hook_mode="off"
+        )
+        assert started
+
+    def test_every_script_it_runs_has_a_lock(self):
+        """The gate runs each script with `--locked`, which fails without a lock."""
+        scripts = re.findall(r"script=(\S+)", (HOOKS / "gate.sh").read_text())
+        assert scripts
+        assert all((HOOKS / f"{name}.lock").is_file() for name in scripts)
+
+    def test_starts_without_a_project_dir(self, project, tmp_path):
+        """Without a project dir the gate cannot read the mode, so the hook starts."""
+        started, _ = self.gate(
+            project, tmp_path, "PreToolUse", self.WRITE_MD, project_dir=False
+        )
+        assert started
+
+    @pytest.mark.parametrize(
+        ("uv", "hook_mode", "want"),
+        [
+            (None, "advise", "uv is not on PATH"),
+            ("exit 0", "advise", None),
+            ("exit 2", "advise", "no Python 3.12"),
+            (None, "off", None),
+        ],
+    )
+    def test_warns_at_the_start_where_uv_is_missing(
+        self, project, tmp_path, uv, hook_mode, want
+    ):
+        """Warns the user and Claude once, where a hook would need uv or Python."""
+        bin_dir = tmp_path / "bin"
+        bin_dir.mkdir()
+        for tool in GATE_TOOLS:
+            (bin_dir / tool).symlink_to(shutil.which(tool))
+        if uv:
+            (bin_dir / "uv").write_text(f"#!/bin/sh\n{uv}\n")
+            (bin_dir / "uv").chmod(0o755)
+        hooks = json.loads((HOOKS / "hooks.json").read_text())["hooks"]
+        assert hooks["SessionStart"][0]["matcher"] == "startup"
+        env = {
+            "PATH": str(bin_dir),
+            "CLAUDE_PROJECT_DIR": str(project),
+            "CLAUDE_PLUGIN_ROOT": str(HOOKS.parent),
+            "CLAUDE_PLUGIN_OPTION_HOOK_MODE": hook_mode,
+        }
+        done = subprocess.run(
+            [
+                str(bin_dir / "sh"),
+                "-c",
+                hooks["SessionStart"][0]["hooks"][0]["command"],
+            ],
+            input="{}",
+            capture_output=True,
+            text=True,
+            env=env,
+            check=True,
+        )
+        if not want:
+            assert not done.stdout.strip()
+            return
+        out = json.loads(done.stdout)
+        assert want in out["systemMessage"]
+        assert want in out["hookSpecificOutput"]["additionalContext"]
+
+    def test_passes_the_block_of_the_guard_through(self, project, tmp_path):
+        """A block the guard marks keeps its exit code and both streams."""
+        done = self.run_with_uv(
+            project,
+            tmp_path,
+            "PreToolUse",
+            self.WRITE_MD,
+            'echo out; echo err >&2; echo block > "$SAY_LESS_BLOCKED"; exit 2',
+        )
+        assert (done.returncode, done.stdout, done.stderr) == (2, "out\n", "err\n")
+
+    @pytest.mark.parametrize(
+        ("event", "payload"),
+        [
+            ("PreToolUse", WRITE_MD),
+            ("PostToolUse", {"tool_input": {"file_path": "/p/a.md"}}),
+            ("Stop", {"last_assistant_message": "A reply \u2014 here."}),
+        ],
+    )
+    def test_never_blocks_where_uv_fails(self, project, tmp_path, event, payload):
+        """An exit 2 with no mark from the guard comes from uv, so the call goes ahead."""
+        done = self.run_with_uv(
+            project, tmp_path, event, payload, "echo uv broke >&2; exit 2"
+        )
+        assert done.returncode == 1
+        assert "uv broke" in done.stderr
+        assert f"sh '{HOOKS.resolve()}/setup.sh'" in done.stderr
+
+    def test_ignores_a_mark_outside_the_guard(self, project, tmp_path):
+        """Only the guard blocks by exit code, so a mark on another event counts for nothing."""
+        done = self.run_with_uv(
+            project,
+            tmp_path,
+            "Stop",
+            {"last_assistant_message": "A reply \u2014 here."},
+            'echo block > "$SAY_LESS_BLOCKED"; exit 2',
+        )
+        assert done.returncode == 1
+
+    @staticmethod
+    def run_with_uv(project, tmp_path, event, payload, uv):
+        """Run the `hooks.json` command for one event with a `uv` from the test.
+
+        Returns:
+            The finished process.
+
+        """
+        bin_dir = tmp_path / "bin"
+        bin_dir.mkdir()
+        for tool in GATE_TOOLS:
+            (bin_dir / tool).symlink_to(shutil.which(tool))
+        (bin_dir / "uv").write_text(f"#!/bin/sh\ncat >/dev/null\n{uv}\n")
+        (bin_dir / "uv").chmod(0o755)
+        hooks = json.loads((HOOKS / "hooks.json").read_text())["hooks"]
+        return subprocess.run(
+            [str(bin_dir / "sh"), "-c", hooks[event][0]["hooks"][0]["command"]],
+            input=json.dumps(payload),
+            capture_output=True,
+            text=True,
+            env={
+                "PATH": str(bin_dir),
+                "CLAUDE_PROJECT_DIR": str(project),
+                "CLAUDE_PLUGIN_ROOT": str(HOOKS.parent),
+                "CLAUDE_PLUGIN_OPTION_HOOK_MODE": "enforce",
+            },
+            check=False,
+        )
+
+    def test_runs_each_hook_offline(self):
+        """Runs each hook with `--offline`, so a hook never downloads."""
+        runs = re.findall(r"uv run [^\n]*", (HOOKS / "gate.sh").read_text())
+        assert runs
+        assert all("--offline" in run and "--locked" in run for run in runs)
+
+    def test_names_the_setup_where_uv_fails(self, project, tmp_path):
+        """A `uv` that cannot start the hook lets the call go ahead and names setup."""
+        done = self.run_with_uv(
+            project, tmp_path, "PreToolUse", self.WRITE_MD, "echo nope >&2; exit 1"
+        )
+        assert done.returncode == 1
+        assert "nope" in done.stderr
+        assert f"sh '{HOOKS.resolve()}/setup.sh'" in done.stderr
+
+    def test_warns_at_the_start_where_the_packages_are_missing(self, project, tmp_path):
+        """Names the setup command once, where the offline sync finds no packages."""
+        done = self.run_with_uv(
+            project,
+            tmp_path,
+            "SessionStart",
+            {},
+            'case "$1" in sync) exit 1 ;; esac\nexit 0',
+        )
+        out = json.loads(done.stdout)
+        assert "setup.sh" in out["systemMessage"]
+        assert "setup.sh" in out["hookSpecificOutput"]["additionalContext"]
+
+    def test_setup_syncs_every_locked_script(self, tmp_path):
+        """The setup command fetches the packages for each script with a lock."""
+        log = tmp_path / "calls"
+        bin_dir = tmp_path / "bin"
+        bin_dir.mkdir()
+        (bin_dir / "uv").write_text(f'#!/bin/sh\necho "$@" >> {log}\n')
+        (bin_dir / "uv").chmod(0o755)
+        subprocess.run(
+            [shutil.which("sh"), str(HOOKS / "setup.sh")],
+            capture_output=True,
+            env={**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"},
+            check=True,
+        )
+        synced = {line.split()[-1] for line in log.read_text().splitlines()}
+        locks = {str(p)[: -len(".lock")] for p in HOOKS.parent.glob("**/*.py.lock")}
+        assert synced == {p for p in locks if "/vale/" not in p}
+        assert all("--locked" in line for line in log.read_text().splitlines())
+
+
+@pytest.fixture(scope="module")
+def ready_cache(tmp_path_factory):
+    """Fetch the hook packages into a cache of their own.
+
+    Returns:
+        The cache directory.
+
+    """
+    cache = tmp_path_factory.mktemp("uv-cache")
+    env = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
+    done = subprocess.run(
+        [shutil.which("sh"), str(HOOKS / "setup.sh")],
+        capture_output=True,
+        text=True,
+        env={**env, "UV_CACHE_DIR": str(cache)},
+        check=False,
+    )
+    if done.returncode:
+        pytest.skip(f"setup.sh could not fetch the packages: {done.stderr}")
+    return cache
+
+
+@pytest.mark.skipif(shutil.which("uv") is None, reason="needs uv")
+class TestProjectSettings:
+    """The hooks run real uv inside a project whose own settings would break it."""
+
+    @staticmethod
+    def hook(project, event, payload, cache, **env):
+        """Run the `hooks.json` command for one event from inside the project.
+
+        Returns:
+            The finished process.
+
+        """
+        hooks = json.loads((HOOKS / "hooks.json").read_text())["hooks"]
+        base = {
+            k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE_", "UV_"))
+        }
+        base.pop("VIRTUAL_ENV", None)
+        return subprocess.run(
+            [shutil.which("sh"), "-c", hooks[event][0]["hooks"][0]["command"]],
+            input=json.dumps(payload),
+            capture_output=True,
+            text=True,
+            cwd=project,
+            env={
+                **base,
+                "UV_CACHE_DIR": str(cache),
+                "CLAUDE_PROJECT_DIR": str(project),
+                "CLAUDE_PLUGIN_ROOT": str(HOOKS.parent),
+                "CLAUDE_PLUGIN_OPTION_HOOK_MODE": "enforce",
+                **env,
+            },
+            check=False,
+        )
+
+    @staticmethod
+    def break_project(project, setting):
+        """Give the project one setting that stops a plain `uv run`.
+
+        Returns:
+            The env vars the setting needs.
+
+        """
+        if setting == "venv":
+            return {"VIRTUAL_ENV": str(project / ".venv")}
+        if setting == "pin":
+            (project / ".python-version").write_text("3.0.1\n")
+        return {}
+
+    @pytest.mark.parametrize("setting", ["none", "venv", "pin"])
+    def test_the_guard_still_blocks(self, project, tmp_path, ready_cache, setting):
+        """The exit 2 of the guard reaches Claude past a missing venv or a pin."""
+        env = self.break_project(project, setting)
+        payload = {
+            "transcript_path": str(write_jsonl(tmp_path / "t.jsonl", CHAT)),
+            "tool_name": "Write",
+            "tool_input": {"file_path": str(project / "a.md")},
+        }
+        done = self.hook(project, "PreToolUse", payload, ready_cache, **env)
+        assert done.returncode == 2, done.stderr
+        assert "Blocked by the say-less plugin" in done.stderr
+
+    @pytest.mark.parametrize("setting", ["none", "venv", "pin"])
+    def test_the_report_still_runs(self, project, ready_cache, setting):
+        """The report after a write runs past a missing venv or a pin, and the session gives no warning."""
+        env = self.break_project(project, setting)
+        (project / "a.md").write_text("A reply — here.\n")
+        payload = {"tool_input": {"file_path": str(project / "a.md")}}
+        done = self.hook(project, "PostToolUse", payload, ready_cache, **env)
+        assert done.returncode == 0, done.stderr
+        assert (
+            "prose checks"
+            in json.loads(done.stdout)["hookSpecificOutput"]["additionalContext"]
+        )
+        start = self.hook(project, "SessionStart", {}, ready_cache, **env)
+        assert not start.stdout.strip()
+
+    def test_missing_packages_never_block(self, project, tmp_path):
+        """Without the packages each hook lets the call go ahead, and the session warns."""
+        empty = tmp_path / "empty-cache"
+        (project / "a.md").write_text("A line.\n")
+        payload = {"tool_input": {"file_path": str(project / "a.md")}}
+        done = self.hook(project, "PostToolUse", payload, empty)
+        assert done.returncode == 1
+        assert "setup.sh" in done.stderr
+        start = self.hook(project, "SessionStart", {}, empty)
+        assert "setup.sh" in json.loads(start.stdout)["systemMessage"]

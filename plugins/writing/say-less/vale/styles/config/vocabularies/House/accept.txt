@@ -1,0 +1,15 @@
+Claude Code
+CLI
+Copilot
+GitHub
+KPI
+MCP
+PDF
+PEP
+PII
+PR
+REST
+say-less
+UTC
+UUID
+Vale
