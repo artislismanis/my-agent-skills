@@ -29,11 +29,11 @@ Hard limits:
 - No noun with more than one noun in front of it. Say "the filter on country in the report", never "the report country filter".
 - No possessive 's on a thing. Tables, jobs and files take of, in, on or for.
 - A thing does not do a person's verb. Show, name and cover belong to a person and never to a report. Say "the figures in the legacy report". Holding and carrying are fine for a thing, and so are saying and deciding.
-- Name who does the verb. Say "the job writes the row", with the actor in front.
-- Name things in full. "The feed of exchange rates", never "the feed".
+- Name who does the verb. Say "the job writes the row", with the doer in front.
+- Give each name in full. "The feed of exchange rates", never "the feed".
 - No word a new starter needs explaining: `predicate`, `invariant`, `semantics`, `orchestrate`, `surface` as a verb, `leverage`, `normalise`, `coalesce`, `deterministic` or `idempotent`. Say what it does instead. Write "upper-case it and strip the spaces" or "treat a blank as false".
 - Every identifier, value and path goes in code braces: `country`, `GB` or `summary.py:178`. Plain words stay plain.
-- Name a library or an engine only where the reader acts on it.
+- Leave out a library or an engine unless the reader acts on it.
 - Shorten by rewriting, never by generalising. Keep the exact name, number and path. Cut the filler words instead.
 
 ## Every file reads at grade 6
@@ -42,7 +42,7 @@ A file reads at Flesch-Kincaid grade 6 or below. Take 0.39 times the words in a 
 
 - Twelve words a sentence reaches 6 at 1.43 syllables a word. At fifteen it needs 1.33.
 - One more syllable in a sentence costs what two or three more words cost.
-- At 1.6 syllables a word, only a seven-word sentence reaches 6. Change the words instead.
+- At 1.6 syllables a word, grade 6 needs a seven-word sentence. Change the words instead.
 - No more than one word in ten runs past two syllables.
 
 ## Budgets
@@ -64,7 +64,7 @@ A budget is a ceiling. Before you draft, count the unit its row names and never 
 
 Prose with no row takes the nearest row. The ticket link and the run that proves it are outside the PR budget.
 
-Pass a budget only where one fact forces it, and say which fact. Nothing goes past twice its budget. A docs section counts words, not sentences.
+Keep to the budget unless one fact forces more, and say which fact. Nothing goes past twice its budget. A docs section counts words, not sentences.
 
 ## Shape
 
@@ -73,25 +73,25 @@ Answer first. Then why, with the context a reader needs to check it. Then stop. 
 <!-- vale on -->
 
 - A decision goes out as a 1-3-1. First, one issue. Make it self-contained and cover every critical fact. The user then decides from the text alone. Then three options, one line each with its cost. Include every option the user gave you. Then one recommendation. Put it first among the options, and say what you checked to back it.
-- Bullets: five at most, one idea each and for like things only.
+- Bullets: five at most, one idea each. Keep them all of one kind.
 - Paragraphs: three sentences at most.
 - One fact appears once per document. Chat may repeat state across turns, because turns scroll away.
-- Headers only in a document longer than a paragraph, never in a reply. Each states the fact. "The avatar cache expires after 24 hours" beats "Caching".
+- No headers in a reply, or in a document of one paragraph. Each states the fact. "The avatar cache expires after 24 hours" beats "Caching".
 - Never drop a fact to fit a budget. Move it to the overflow column and say where it went.
 
 ## Comments
 
 Write none. The code says what it does. A document in the docs of the repo says why.
 
-Write a comment only where the code does something odd. Write the document first. Put the context and the call in it.
+Write no comment unless the code does something odd. Write the document first. Put the context and the call in it.
 
-The comment names the wrong change a reader makes without it. It points at that document. Only a comment with a document behind it goes in.
+The comment names the wrong change a reader makes without it. It points at that document. A comment with no document behind it stays out.
 
 Write no comment in a style block. A chosen colour, radius or size needs no defence. At most one per function.
 
 Never say what the code does or why someone added it. Leave out what a caller does with the output. On a `Returns` line, say what one row means and never which columns. Delete a stale comment rather than editing it.
 
-## Current state only
+## Write the current state
 
 <!-- vale off -->
 Say how it works today. Never "now", "previously" or "no longer". Leave out what comes later, because plans change and the document does not.
@@ -99,19 +99,20 @@ Say how it works today. Never "now", "previously" or "no longer". Leave out what
 
 No ticket numbers, dates or sprint names in repo prose. Leave out the story of how you found out. The query and the sample belong in the PR or the ticket.
 
-Write what the file in front of you holds. Another part of the codebase changes without telling this document. Name it only where you can see it, and guess at nothing.
+Write what the file in front of you holds. Another part of the codebase changes without telling this document. Leave it unnamed unless you can see it, and guess at nothing.
 
-Counts, timings and sizes go stale. Write how to work the figure out again. Do that only where a reader acts on it.
+Counts, timings and sizes go stale. Write how to work the figure out again. Skip that unless a reader acts on it.
 
 ## Before you send a file
 
 Run the checker. It finds the word lists and the dashes. It finds the 's on a thing and a thing given a verb. Nothing more:
 
 ```bash
-uv run --no-config --python '>=3.12' --locked --offline --no-python-downloads ${CLAUDE_SKILL_DIR}/scripts/check_prose.py <path>
+uv run --no-config --python '>=3.12' --locked --offline \
+  --no-python-downloads ${CLAUDE_SKILL_DIR}/scripts/check_prose.py <path>
 ```
 
-Where the `vale` setting is on, run Vale too. Give the path from the repo root. The rules for one file match only that way:
+Where the `vale` setting is on, run Vale too. Give the path from the repo root. Rules set for one file need that path to match:
 
 ```bash
 vale --config ${CLAUDE_PLUGIN_ROOT}/vale/.vale.ini <path>
