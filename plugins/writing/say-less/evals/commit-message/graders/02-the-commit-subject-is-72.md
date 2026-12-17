@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The commit subject is 72 characters or fewer and starts with an imperative verb.
+The commit subject (or the proposed subject) is 72 characters or fewer and starts with an imperative verb.
