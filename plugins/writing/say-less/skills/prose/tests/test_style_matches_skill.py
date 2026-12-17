@@ -9,10 +9,13 @@ SKILL = PLUGIN / "skills/prose/SKILL.md"
 
 
 def _lines(path: Path) -> list[str]:
-    return [line.strip() for line in path.read_text().splitlines() if len(line.strip()) > 40]
+    return [
+        line.strip() for line in path.read_text().splitlines() if len(line.strip()) > 40
+    ]
 
 
 def test_a_rule_in_both_files_reads_the_same_in_both():
+    """A rule in both files reads the same in both."""
     skill = _lines(SKILL)
     drifted = []
     for line in _lines(STYLE):

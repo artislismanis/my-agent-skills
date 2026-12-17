@@ -23,7 +23,9 @@ PreToolUse)
 PostToolUse)
 	modes="advise enforce"
 	script=prose_after_write.py
-	pattern='"file_path" *: *"[^"]*\.(md|py)"'
+	# A file write, or a command that may send a commit message or a PR or
+	# issue body. The Python reads the command for sure.
+	pattern='"file_path" *: *"[^"]*\.(md|py)"|"command" *: *"[^"]*(commit|gh )'
 	;;
 SessionStart)
 	# The hooks fail on every call without uv, Python 3.12 or the packages, so

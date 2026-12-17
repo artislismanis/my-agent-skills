@@ -1,8 +1,10 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = []
+# dependencies = ["markdown-it-py==4.2.0"]
 # ///
 """Block a write, or a command naming git, gh, gs or a prose file, until the skill loads.
+
+Once it has loaded, block a commit message or a PR or issue body that fails the checker.
 
 Runs only where the `hook_mode` setting is `enforce`.
 """
@@ -10,8 +12,10 @@ Runs only where the `hook_mode` setting is `enforce`.
 import json
 import re
 import sys
+import tempfile
 from pathlib import Path
 
+import outgoing
 import prose_settings
 
 SKILLS = frozenset({"prose", "say-less:prose"})
@@ -38,6 +42,12 @@ git-spice. Those write docs, code comments, and commit, PR and comment bodies. L
 The style covers code comments, docstrings, commit bodies and PR
 descriptions, whatever the size of the change. The hook stops blocking once
 the skill has loaded."""
+
+
+MESSAGE_BLOCKED = """Blocked by the say-less plugin, which runs with `hook_mode` set to `enforce`.
+
+The message this command sends fails the prose checks. Fix these, then repeat the call:
+"""
 
 
 def names_a_tool(command: str) -> bool:
@@ -139,12 +149,36 @@ def main() -> int:
     if agent:
         folder = transcript.with_suffix("") / "subagents"
         readable.append(folder / f"agent-{agent}.jsonl")
-    if not transcript.is_file() or any(
+    if transcript.is_file() and not any(
         path.is_file() and skill_loaded(path) for path in readable
     ):
-        return 0
+        print(BLOCKED, file=sys.stderr)
+        return prose_settings.block()
+    if tool == "Bash":
+        return check_message(tool_input.get("command", ""), payload, root)
+    return 0
 
-    print(BLOCKED, file=sys.stderr)
+
+def check_message(command: str, payload: dict, root: Path) -> int:
+    """Block a commit message or a PR or issue body that fails the checker.
+
+    Returns:
+        2 to block the call, else 0.
+
+    """
+    message = outgoing.text(command, Path(payload.get("cwd") or root))
+    if not message:
+        return 0
+    check_prose = prose_settings.load_checker()
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "message.md"
+        path.write_text(message + "\n", encoding="utf-8")
+        hits = check_prose.check_file(path, check_prose.load_patterns()) or []
+        cut = sorted(hit for hit in hits if not hit[3])
+        lines = [check_prose.format_hit("message", hit) for hit in cut[:8]]
+    if not lines:
+        return 0
+    print(MESSAGE_BLOCKED + "\n".join(lines), file=sys.stderr)
     return prose_settings.block()
 
 

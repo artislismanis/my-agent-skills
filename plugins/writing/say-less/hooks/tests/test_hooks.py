@@ -325,11 +325,15 @@ class TestGuard:
         set_project(project, hook_mode="enforce")
         assert self.gate(project, transcript, hook_mode="off") == 2
 
-    def test_a_project_file_with_a_byte_order_mark_still_enforces(self, project, tmp_path):
+    def test_a_project_file_with_a_byte_order_mark_still_enforces(
+        self, project, tmp_path
+    ):
         """A byte-order mark from a Windows editor keeps the file's mode."""
         transcript = write_jsonl(tmp_path / "t.jsonl", CHAT)
         (project / ".claude").mkdir(exist_ok=True)
-        (project / ".claude/say-less.json").write_text('﻿{"hook_mode": "enforce"}', encoding="utf-8")
+        (project / ".claude/say-less.json").write_text(
+            '﻿{"hook_mode": "enforce"}', encoding="utf-8"
+        )
         assert self.gate(project, transcript, hook_mode="advise") == 2
 
     @pytest.mark.parametrize("project_mode", [None, "enforced"])
@@ -987,3 +991,93 @@ class TestProjectSettings:
         assert "setup.sh" in done.stderr
         start = self.hook(project, "SessionStart", {}, empty)
         assert "setup.sh" in json.loads(start.stdout)["systemMessage"]
+
+
+HEREDOC_COMMIT = """git add -A && git commit -m "$(cat <<'EOF'
+Fix the loader
+
+It is really important — rows had no amount.
+EOF
+)\""""
+
+
+class TestOutgoingMessages:
+    """Commit messages and PR or issue bodies, which no file write carries."""
+
+    @staticmethod
+    def payload(project, command):
+        """Build a Bash call from a session that has loaded the skill.
+
+        Returns:
+            The hook input.
+
+        """
+        return {
+            "tool_name": "Bash",
+            "cwd": str(project),
+            "transcript_path": str(write_jsonl(project / "t.jsonl", LOAD, LOADED)),
+            "tool_input": {"command": command},
+        }
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            'git commit -m "Fix it — really"',
+            HEREDOC_COMMIT,
+            'gh pr create --title "Fix" --body "This is really — odd"',
+            "gh issue comment 4 --body-file body.md",
+            "git commit -F msg.txt",
+        ],
+    )
+    def test_reports_a_message_after_it_goes_out(self, project, command):
+        """Build a Bash call from a session that has loaded the skill."""
+        (project / "body.md").write_text("A really — odd body.\n")
+        (project / "msg.txt").write_text("Fix it — really.\n")
+        out = run(
+            "prose_after_write.py", self.payload(project, command), project
+        ).stdout
+        report = json.loads(out)["hookSpecificOutput"]["additionalContext"]
+        assert "Amend the commit" in report
+        assert "message:" in report
+
+    @pytest.mark.parametrize(
+        "command",
+        ['git commit -m "Fix the loader"', "git status", "gh pr view 3", "ls commit"],
+    )
+    def test_is_quiet_on_a_clean_or_silent_command(self, project, command):
+        """Reports a message after it goes out."""
+        out = run(
+            "prose_after_write.py", self.payload(project, command), project
+        ).stdout
+        assert not out.strip()
+
+    def test_blocks_a_failing_message_under_enforce(self, project):
+        """Is quiet on a clean message or a command that sends none."""
+        done = run(
+            "guard_prose_style.py",
+            self.payload(project, HEREDOC_COMMIT),
+            project,
+            hook_mode="enforce",
+        )
+        assert done.returncode == 2
+        assert "message:" in done.stderr
+
+    def test_passes_a_clean_message_under_enforce(self, project):
+        """Blocks a failing message under enforce."""
+        done = run(
+            "guard_prose_style.py",
+            self.payload(project, 'git commit -m "Fix the loader"'),
+            project,
+            hook_mode="enforce",
+        )
+        assert done.returncode == 0
+
+    def test_only_reports_under_advise(self, project):
+        """Passes a clean message under enforce."""
+        done = run(
+            "guard_prose_style.py",
+            self.payload(project, HEREDOC_COMMIT),
+            project,
+            hook_mode="advise",
+        )
+        assert done.returncode == 0
