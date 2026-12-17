@@ -54,8 +54,6 @@ OFF = frozenset(
         "ai-tells.EmDashUsage",
         "AiTells.Dash",
         "Google.EmDash",
-        # Scores such as 4/5 and paths are not a slash between words.
-        "Google.Slashes",
         # Markdown source keeps straight quotes.
         "proselint.CurlyQuotes",
         # The same passive voice `Google.Passive` reports, twice over.
