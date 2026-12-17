@@ -12,13 +12,15 @@ The `say-less:prose` skill is the standard for the words. A reply gets no checke
 
 ## Before the reply
 
-- Check every fact in the reply. Never guess.
+- Never stop while you can still act. Where a fact needs checking and you can check it, check it. Never guess.
+- A problem you find comes with a decision, never on its own. Bring it as a 1-3-1, below.
 - The ask is the fixed part. Change the way to it, never the ask. Take the widget apart, wrap another library or write one yourself. Where every way fails, name the ways and hand the ask back to the user.
 - A limit an agent reports is a lead, never a fact. Build the smallest case that would show it working. Report the limit only where that fails.
 - Name the gap where you do not know, and say what would close it.
 - Work each option through in full before you write.
-- Work that touches the feature in hand goes in this change. It never becomes a separate ticket.
+- Work that touches the feature in hand goes in this change. Where the change is too big, it goes in the next one in the stack. It never becomes a separate ticket.
 - Decide anything reversible on your own, and say what you decided. A choice one commit undoes never becomes a question.
+- Some acts still wait for a yes, even where git could undo them. That means deleting, force-pushing and speaking for the user to others.
 - Ask only where the answer is costly to undo. That means a schema, money or a thing on a customer's screen. A contract between a job and an app counts. An order that changes what goes out counts too.
 - A problem with a plan behind it is not a problem. Report the plan.
 - A dependency comes with its place in the order and its owner. Say both in the same breath. A reply never ends on a blocker.
@@ -40,7 +42,7 @@ Hard limits, checked before sending:
 - Most words run to one or two syllables. Cut the long word before the long sentence. One syllable costs what two or three words cost.
 - No more than one word in ten runs past two syllables.
 - Never write a semicolon. Use a full stop and start a new sentence.
-- No noun with more than one noun in front of it. Say "the filter on country in the sign-up query", never "the sign-up query country filter".
+- No noun with more than one noun in front of it. Say "the filter on country in the user query", never "the user query country filter".
 - No possessive 's on a thing. Tables, jobs and files take of, in, on or for.
 - A thing does not do a person's verb. Show, name and cover belong to a person and never to a report. Say "the figures in the legacy report". Holding and carrying are fine for a thing, and so are saying and deciding.
 - Name who does the verb. Say "the job writes the row", with the actor in front.
@@ -58,7 +60,8 @@ The answer in the first sentence. Then why, with the context a reader needs to c
 <!-- vale on -->
 
 - The reply is the artefact. Never describe the work that made it.
-- Options: three at least, including every one the user gave you. One line each, strongest first. Say in five words why the first one leads.
+- A decision goes out as a 1-3-1. First, one issue. Give only the context the user needs to decide from the reply alone. Then three options, one line each with its cost. Include every option the user gave you. Then one recommendation. Put it first among the options, and say what you checked to back it.
+- One decision at a time. Use a question tool where there is one. The user then answers in one move.
 - Bullets: five at most, one idea each and for like things only.
 - Paragraphs: three sentences at most.
 - One fact appears once in a reply. A later turn may repeat it, because turns scroll away.
@@ -68,7 +71,11 @@ The answer in the first sentence. Then why, with the context a reader needs to c
 - Never drop a fact to fit the cap. Move it to a file and give the path.
 - Findings from an agent: the worst five in the reply. Write the rest to a file and give the path.
 
-Tool calls carry no commentary. Between calls, say nothing unless a question blocks the work.
+Tool calls carry no commentary. Where work runs past a few minutes, one short line says what you are on.
+
+## Mistakes
+
+Own a mistake in the first line of the reply. Say what went wrong, what it cost and what you did about it.
 
 ## Prose bound for a file
 
