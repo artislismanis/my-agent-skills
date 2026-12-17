@@ -1,6 +1,6 @@
 ---
 name: docs
-description: Read, write and keep true the docs folder of a repo, laid out by Diátaxis and written as an Open Knowledge Format (OKF) v0.3 bundle. Use it whenever someone asks how something in the repo works, wants a page, guide, runbook, design note, decision record (ADR) or glossary entry written or changed, asks where a doc should go, or asks for a docs sweep or health check. Use it during code work too, to read the matching page for context and to fix it in the same change when the change makes it wrong.
+description: Read, write, adopt and keep true the docs folder of a repo, laid out by Diátaxis and written as an Open Knowledge Format (OKF) v0.3 bundle. Use it whenever someone asks how something in the repo works, wants a page, guide, runbook, design note, decision record (ADR) or glossary entry written or changed, asks where a doc should go, or asks for a docs sweep or health check. Use it during code work too, to read the matching page for context and to fix it in the same change when the change makes it wrong.
 ---
 
 # Repo docs
@@ -13,7 +13,7 @@ The standard is in `references/standards.md`. Read it before you add or move a p
 
 ## Rules that always hold
 
-- **Agents draft, people verify.** A `verified` entry records that a person checked the page. Add one only when that person asks, in so many words, and gives the id to use. Never infer an id from git or the machine.
+- **Agents draft, people verify.** A `verified` entry records that a person checked the page. Add one only when that person asks, in so many words. Use the id they give, or `${user_config.verifier_id}` where it is set and they are the user of this session. Never infer an id from git or the machine.
 - **Secrets never go on a page.** Say where a secret lives, never what it is. Leave a secret out of the source material and tell the user.
 - **Code wins on facts it holds.** A page links to a schema, a config or a model rather than copying it. Where they differ, trust the code and fix the page.
 - **One topic, one home.** Search before you write. Update the page that covers the topic, or link to it.
@@ -68,12 +68,16 @@ A decision record or a glossary entry follows `references/decisions.md`.
 
 ## Verify on request
 
-Only when the person who checked the page asks, and gives their id.
+Only when the person who checked the page asks. Use the id they give. With none given, use `${user_config.verifier_id}` where it is set. Where it is empty, ask.
 
 1. Make any content edits first, with their `generated` change.
 2. Add `{ by: "human:<id>", at: <now, UTC> }` to `verified`. Keep earlier entries.
-3. Set `stale_after`: six months on for how-to and reference, twelve for explanation and tutorial. None for a decision, an update or a glossary.
+3. Set `stale_after` from the review period for the type, as `standards.md` says. None for a decision, an update or a glossary.
 4. Set `status: stable` if they ask.
+
+## Adopt the standard
+
+A repo whose docs predate the standard follows `references/adopt.md`: survey and map, then move with frontmatter, then split. Each pass waits for the user's yes.
 
 ## Sweep the folder
 
@@ -84,6 +88,7 @@ When asked for a sweep or a health check, follow `references/sweep.md`. A sweep 
 | Need | Read |
 | --- | --- |
 | Folders, types, frontmatter, index and log | `references/standards.md` |
+| Bring existing docs into the standard | `references/adopt.md` |
 | How a page is laid out | `references/page-shape.md` |
 | One page, one mode | `references/single-concern.md` |
 | Decision records and the glossary | `references/decisions.md` |

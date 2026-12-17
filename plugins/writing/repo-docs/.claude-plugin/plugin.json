@@ -1,8 +1,16 @@
 {
   "name": "repo-docs",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Read, write and keep true a repo's docs folder: Diátaxis page types, Open Knowledge Format (OKF) v0.3 frontmatter and index files, one page one mode, decision records (ADRs), a glossary and a docs sweep.",
   "author": {
     "name": "Artis Lismanis"
+  },
+  "userConfig": {
+    "verifier_id": {
+      "type": "string",
+      "title": "Your verifier id",
+      "description": "The id recorded as human:<id> when you say you checked a page, such as your GitHub login. Leave it empty to be asked each time.",
+      "default": ""
+    }
   }
 }

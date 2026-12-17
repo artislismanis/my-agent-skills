@@ -12,7 +12,7 @@ Use `git log -1 --format=%cI -- <file>` for when a file last changed.
 
 | Finding | Test |
 | --- | --- |
-| Stable, unverified | `status: stable`, no `human:` entry in `verified`, and not a living page, a decision or the glossary |
+| Stable, unverified | `status: stable`, no `human:` entry in `verified`, and not a living page, a decision, a generated page or the glossary |
 | Past review | `stale_after` is before today |
 | Changed since verified | The latest `verified` entry is older than `generated.at` |
 | Stale draft | `status: draft`, and the file last changed more than 30 days ago |
@@ -20,6 +20,8 @@ Use `git log -1 --format=%cI -- <file>` for when a file last changed.
 | Missing from the index | The page has no entry in its folder `index.md`, or the entry text differs from its `description` |
 | Broken link | A relative link whose target file does not exist. Report it as a gap, since OKF allows it |
 | Decision without paths | A `Decision` page with no `x-…-paths` key |
+| Duplicate ADR number | Two files in `docs/explanation/adr/` share a number |
+| Generated page out of date | Its `x-repo-docs-generator` command, run, gives a different page |
 | Suspected mixed modes | A second Diátaxis mode, by the signs in `single-concern.md`. A judgement, so say so, and name the split |
 
 The first three rows ask one question: does a person still stand behind the page? A page goes under the first of them it matches. The other rows can stack.

@@ -14,7 +14,7 @@ A choice local to one function belongs in the code or the PR, not an ADR.
 
 ## The file
 
-`docs/explanation/adr/NNNN-short-name.md`, numbered in order. A record stays short, about twenty lines:
+`docs/explanation/adr/NNNN-short-name.md`, numbered in order. Take the next number free on the base branch. Two branches can take the same one; the lint script fails on a duplicate, and the branch that merges second renumbers before it merges. Once merged, a number never changes. A record stays short, about twenty lines:
 
 ```markdown
 ---

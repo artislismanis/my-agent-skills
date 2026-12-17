@@ -65,7 +65,7 @@ generated: { by: claude-code/opus-5.5, at: "2026-12-17T09:00:00Z" }
 | `tags` | Optional | Up to five lower-case, hyphenated words. Never the type or the status |
 | `sources` | Optional | Where the facts came from. Each entry needs `resource`, a URL or a path |
 | `verified` | Person only | A list of `{ by: "human:<id>", at }` entries. Keep old ones as history |
-| `stale_after` | Person only, with `verified` | Six months after `verified.at` for how-to and reference, twelve for explanation and tutorial. None for a decision, an update or the glossary |
+| `stale_after` | Person only, with `verified` | `verified.at` plus the review period for the type. See Review periods. None for a decision, an update or the glossary |
 | `superseded_by` | With `status: deprecated` | The path of the page that replaces this one |
 
 OKF needs only `type`. This standard asks for five keys, so every page says what it is and how far to trust it.
@@ -75,6 +75,16 @@ Timestamps are RFC 3339 in UTC, quoted: `"2026-12-17T09:00:00Z"`. Wrap `title` a
 An actor is `<tool>/<model>` for an agent, such as `claude-code/opus-5.5`, or `human:<id>` for a person. Only a `human:` entry counts as a person's check.
 
 Keys of your own start with `x-<producer>-`, such as `x-workshop-paths`. Keep any key you do not know.
+
+## Review periods
+
+By default a how-to or a reference page is due for review six months after its check. An explanation or a tutorial is due after twelve. A repo sets its own periods in the bundle frontmatter of `docs/index.md`, in months:
+
+```yaml
+x-repo-docs-review-months: { How-to: 3, Reference: 6, Explanation: 12, Tutorial: 12 }
+```
+
+A type it leaves out keeps the default.
 
 ## Trust
 
@@ -117,6 +127,18 @@ A folder `index.md` has no frontmatter. It starts with a `#` heading, then lists
 * **Creation**: [Rotate the API signing key](how-to/rotate-signing-key.md).
 * **Deprecation**: [Old key rotation](how-to/old-rotation.md), replaced by the page above.
 ```
+
+## Generated pages
+
+A script may write a page, such as a list of events read from the code. Set `generated.by` to `process:<script path>`, and add `x-repo-docs-generator` with the command that rebuilds it. Never edit such a page by hand: change the script and run it. A sweep checks it against the code by running the command, not by asking a person.
+
+## One repo, many packages
+
+Keep one bundle at the root `docs/`. Give a package its own folder under each type where it has pages, such as `docs/how-to/billing/`. A package with its own readers and its own release, such as a library published apart, gets its own `docs/` bundle beside its code. The root `docs/index.md` then links to that bundle's `index.md`.
+
+## Files outside the bundle
+
+`README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `SECURITY.md`, `CLAUDE.md` and `AGENTS.md` stay where tools look for them, with no frontmatter. The README links to `docs/index.md`. `adopt.md` has the full list.
 
 ## Point-in-time pages
 
