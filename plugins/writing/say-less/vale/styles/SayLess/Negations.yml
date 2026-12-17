@@ -1,0 +1,10 @@
+extends: occurrence
+message: More than one negative in a sentence.
+level: warning
+scope: sentence
+max: 1
+ignorecase: true
+# A repeated negative joined by and, or or nor is one idea, so only the first
+# counts. That keeps "no Spark and no Databricks Connect" and the whole of
+# "neither the checker nor you" to a single negative each.
+token: '(?<!\band )(?<!\bor )(?<!\bnor )\b(?:no|not|never|nothing|none|neither|cannot|without|nobody)\b'

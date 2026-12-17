@@ -1,0 +1,10 @@
+extends: existence
+message: "Relative clause with no 'that': '%s'. A reader takes the second noun as the subject of the first verb."
+level: warning
+nonword: true
+ignorecase: true
+# "a device no session row holds" reads as a device that holds something
+# until the sentence ends. The fix is "that no session row holds", or a
+# rewrite naming the actor.
+tokens:
+  - '\b(?:a|an|the|every|each)\s+[a-z_`]+\s+no\s+[a-z_`]+(?:\s+[a-z_`]+)?\s+[a-z_]+s\b'

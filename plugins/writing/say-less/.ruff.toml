@@ -1,0 +1,19 @@
+target-version = "py312"
+
+[lint]
+ignore = [
+  "incorrect-blank-line-before-class",
+  "line-too-long",
+  "missing-trailing-comma",
+  "multi-line-summary-second-line",
+]
+preview = true
+select = ["A", "ARG", "B", "C4", "COM", "D", "DOC", "E", "EXE", "F", "I", "ICN", "LOG", "G", "N", "PT", "PTH", "Q", "RUF", "S", "SIM", "T20", "TC", "TID", "W"]
+unfixable = ["B"]
+
+[lint.per-file-ignores]
+"*/scripts/*" = ["print"]
+"*/tests/*" = ["assert"]
+"hooks/*" = ["print", "suspicious-subprocess-import", "subprocess-without-shell-equals-true"]
+"vale/*" = ["print"]
+"vale/tests/*" = ["assert", "suspicious-subprocess-import", "subprocess-without-shell-equals-true"]

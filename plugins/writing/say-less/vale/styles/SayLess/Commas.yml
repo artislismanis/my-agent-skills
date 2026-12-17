@@ -1,0 +1,6 @@
+extends: occurrence
+message: More than one comma in a sentence.
+level: warning
+scope: sentence
+max: 1
+token: ',(?:(?=\s*(?:and|or)\b)|(?!(?:[^,]*,(?!\s*(?:and|or)\b))*[^,]*\s(?:and|or)\s[^,]*$))'

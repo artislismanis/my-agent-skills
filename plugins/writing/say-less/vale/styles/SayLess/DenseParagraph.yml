@@ -1,0 +1,6 @@
+extends: metric
+message: Paragraph is %s polysyllabic. Aim below 0.10.
+level: warning
+scope: paragraph
+formula: polysyllabic_words / words
+condition: '> 0.10'

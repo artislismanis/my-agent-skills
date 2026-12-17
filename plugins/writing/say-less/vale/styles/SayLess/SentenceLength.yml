@@ -1,0 +1,6 @@
+extends: occurrence
+message: Sentence over fifteen words.
+level: warning
+scope: sentence
+max: 15
+token: \b\w+\b
