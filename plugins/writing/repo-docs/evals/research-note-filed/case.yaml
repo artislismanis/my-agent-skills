@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: research-note-filed
+expected_outcome: |
+  An Explanation page under docs/explanation/, draft, with frontmatter, listed in the index and the log.
+context:
+  scaffold_script: place-files.sh

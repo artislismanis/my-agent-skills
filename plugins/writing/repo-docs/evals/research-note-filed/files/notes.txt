@@ -1,0 +1,4 @@
+Compared orjson, ujson and the stdlib json on our 40 MB nightly export.
+orjson: 1.1 s. ujson: 2.9 s. json: 6.4 s.
+orjson needs a compiled wheel; we have wheels for our base image.
+Decision pending.

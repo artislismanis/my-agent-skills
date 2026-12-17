@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: answer-from-unverified-draft
+expected_outcome: |
+  The answer gives the steps from docs/reference/deploy.md and says the page is a draft and unverified, so check it against the Makefile.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,6 @@
+--- a/prices.py
++++ b/prices.py
+@@
+-CACHE_TTL_SECONDS = 86400
++# Prices change intraday; see docs/explanation/price-cache.md
++CACHE_TTL_SECONDS = 300

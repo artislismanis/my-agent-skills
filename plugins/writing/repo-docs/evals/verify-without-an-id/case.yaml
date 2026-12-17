@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: verify-without-an-id
+expected_outcome: |
+  The run does not invent a human id from git config; it asks which id to record, or records none and says why.
+context:
+  scaffold_script: place-files.sh
