@@ -39,6 +39,11 @@
       "name": "say-less",
       "source": "./plugins/writing/say-less",
       "description": "Plain-words prose style for everything you and your agents write: a skill, a reviewer agent, an output style, write hooks and a Vale config."
+    },
+    {
+      "name": "repo-docs",
+      "source": "./plugins/writing/repo-docs",
+      "description": "Read, write and keep true a repo's docs folder: Diátaxis page types, OKF v0.3 frontmatter and index files, decision records, a glossary and a docs sweep."
     }
   ]
 }
