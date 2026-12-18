@@ -1,6 +1,6 @@
 {
   "name": "repo-docs",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Read, write and keep true a repo's docs folder: Diátaxis page types, Open Knowledge Format (OKF) v0.3 frontmatter and index files, one page one mode, decision records (ADRs), a glossary and a docs sweep.",
   "author": {
     "name": "Artis Lismanis"
