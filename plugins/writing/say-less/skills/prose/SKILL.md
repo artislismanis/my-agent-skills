@@ -3,14 +3,15 @@ name: prose
 description: Foundational prose style for every word written in this project.
   Use whenever drafting or editing any prose, including documentation, README
   files, code comments, docstrings, PR descriptions, commit messages, Jira
-  tickets, design notes, Slack messages and chat replies. This skill is the
+  tickets, design notes and Slack messages. Chat replies follow the say-less
+  output style instead, since a skill cannot load for them. This skill is the
   source of truth for voice and style. Other project skills reference and
   defer to it. Triggers on any prose edit, even short ones.
 ---
 
 # Prose style
 
-Every word this project writes: docs, comments, commits, PRs, tickets, Slack and chat. The reply or the file is the artefact. Never describe the work that made it.
+Every word this project writes: docs, comments, commits, PRs, tickets and Slack. A chat reply follows the say-less output style. The message or the file is the artefact. Never describe the work that made it.
 
 ## Say it like a person
 
