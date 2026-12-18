@@ -14,9 +14,7 @@ from pathlib import Path
 DEFAULTS = {"vale": False, "hook_mode": "advise", "exclude": []}
 MODES = ("off", "advise", "enforce")
 PROJECT_FILE = Path(".claude/say-less.json")
-CHECKER = (
-    Path(__file__).resolve().parent.parent / "skills/prose/scripts/check_prose.py"
-)
+CHECKER = Path(__file__).resolve().parent.parent / "skills/prose/scripts/check_prose.py"
 
 
 def _flag(value: object) -> bool:
@@ -65,7 +63,10 @@ def load(root: Path) -> dict:
     except OSError:
         project = {}
     except ValueError as error:
-        print(f"say-less: {PROJECT_FILE} is not valid JSON, so its settings are ignored: {error}", file=sys.stderr)
+        print(
+            f"say-less: {PROJECT_FILE} is not valid JSON, so its settings are ignored: {error}",
+            file=sys.stderr,
+        )
         project = {}
     # A mode that is not one of MODES leaves the layer below in place, so a
     # typo in the project file keeps the user's mode.

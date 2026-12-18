@@ -3,14 +3,15 @@ name: prose
 description: Foundational prose style for every word written in this project.
   Use whenever drafting or editing any prose, including documentation, README
   files, code comments, docstrings, PR descriptions, commit messages, Jira
-  tickets, design notes, Slack messages and chat replies. This skill is the
+  tickets, design notes and Slack messages. Chat replies follow the say-less
+  output style instead, since a skill cannot load for them. This skill is the
   source of truth for voice and style. Other project skills reference and
   defer to it. Triggers on any prose edit, even short ones.
 ---
 
 # Prose style
 
-Every word this project writes: docs, comments, commits, PRs, tickets, Slack and chat. The reply or the file is the artefact. Never describe the work that made it.
+Every word this project writes: docs, comments, commits, PRs, tickets and Slack. A chat reply follows the say-less output style. The message or the file is the artefact. Never describe the work that made it.
 
 ## Say it like a person
 
@@ -30,7 +31,7 @@ Hard limits:
 - No possessive 's on a thing. Tables, jobs and files take of, in, on or for.
 - A thing does not do a person's verb. Show, name and cover belong to a person and never to a report. Say "the figures in the legacy report". Holding and carrying are fine for a thing, and so are saying and deciding.
 - Name who does the verb. Say "the job writes the row", with the doer in front.
-- Give each name in full. "The feed of exchange rates", never "the feed".
+- Give each name in full. "The feed of exchange rates", not "the feed".
 - No word a new starter needs explaining: `predicate`, `invariant`, `semantics`, `orchestrate`, `surface` as a verb, `leverage`, `normalise`, `coalesce`, `deterministic` or `idempotent`. Say what it does instead. Write "upper-case it and strip the spaces" or "treat a blank as false".
 - Every identifier, value and path goes in code braces: `country`, `GB` or `summary.py:178`. Plain words stay plain.
 - Leave out a library or an engine unless the reader acts on it.

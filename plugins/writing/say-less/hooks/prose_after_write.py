@@ -13,9 +13,11 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import outgoing
 import prose_settings
 
 PLUGIN = Path(__file__).resolve().parent.parent
@@ -132,6 +134,54 @@ def checker(check_prose, path: Path, root: Path) -> str:
     return "\n".join(check_prose.format_hit(str(path), hit) for hit in cut[:6])
 
 
+def check_message(message: str, root: Path, settings: dict) -> str:
+    """Run the checks on the prose a command sent out.
+
+    Returns:
+        The findings, with the temporary path named `message`.
+
+    """
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "message.md"
+        path.write_text(message + "\n", encoding="utf-8")
+        check_prose = prose_settings.load_checker()
+        reports = [checker(check_prose, path, root)]
+        if settings["vale"]:
+            reports.append(vale(path, root))
+        report = "\n".join(part for part in reports if part.strip())
+        return report.replace(str(path), "message")
+
+
+def report_message(payload: dict, root: Path, settings: dict) -> int:
+    """Report the checks on a commit message or a PR or issue body just sent.
+
+    Returns:
+        0 always. The report goes out as JSON.
+
+    """
+    command = (payload.get("tool_input") or {}).get("command") or ""
+    cwd = Path(payload.get("cwd") or root)
+    message = outgoing.text(command, cwd)
+    if not message:
+        return 0
+    report = check_message(message, root, settings)
+    if not report:
+        return 0
+    print(
+        json.dumps(
+            {
+                "hookSpecificOutput": {
+                    "hookEventName": "PostToolUse",
+                    "additionalContext": "The prose checks on the message this command "
+                    "sent report the lines below. Amend the commit, or edit the PR or "
+                    "issue, to fix them:\n" + report,
+                },
+            },
+        ),
+    )
+    return 0
+
+
 def main() -> int:
     """Report the checks on the file just written.
 
@@ -146,6 +196,8 @@ def main() -> int:
     settings = prose_settings.load(root)
     if settings["hook_mode"] == "off":
         return 0
+    if payload.get("tool_name") == "Bash":
+        return report_message(payload, root, settings)
     target = (payload.get("tool_input") or {}).get("file_path") or ""
     path = Path(target)
     if path.suffix not in {".md", ".py"} or not path.is_file():

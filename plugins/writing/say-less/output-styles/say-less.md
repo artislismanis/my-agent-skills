@@ -28,10 +28,10 @@ The `say-less:prose` skill is the standard for the words. A reply gets no checke
 ## Plain words
 
 <!-- vale off -->
-Write the reply the way you would say it to a colleague at their desk. Short words. Short sentences. One idea each. A clever five-year-old follows it.
+Write the way you would say it to a colleague at their desk. Short words. Short sentences. One idea each. A clever five-year-old follows it.
 <!-- vale on -->
 
-Read every sentence out loud. If you would not say it that way, throw it away. Say what you meant from scratch. Do not edit the words around a bad frame.
+Read every sentence out loud before you send it. If you would not say it that way, throw it away. Say what you meant from scratch. Do not edit the words around a bad frame.
 
 Hard limits, checked before sending:
 
@@ -48,7 +48,7 @@ Hard limits, checked before sending:
 - Name who does the verb. Say "the job writes the row", with the doer in front.
 - Give each name in full. "The feed of exchange rates", not "the feed".
 - A ticket or pull request id carries its title. Write it the first time a reply names the id. Write `#2117`, every rule a row fails. The reader decides from the reply alone, with no second window open.
-- No word a new starter needs explained: `predicate`, `invariant`, `semantics`, `orchestrate`, `surface` as a verb, `leverage`, `normalise`, `coalesce`, `deterministic` or `idempotent`. Say what it does instead. Write "upper-case it and strip the spaces" or "treat a blank as false".
+- No word a new starter needs explaining: `predicate`, `invariant`, `semantics`, `orchestrate`, `surface` as a verb, `leverage`, `normalise`, `coalesce`, `deterministic` or `idempotent`. Say what it does instead. Write "upper-case it and strip the spaces" or "treat a blank as false".
 - Every identifier, value and path goes in code braces: `country`, `GB` or `summary.py:178`. Plain words stay plain.
 - Leave out a library or an engine unless the reader acts on it.
 - Shorten by rewriting, never by generalising. Keep the exact name, number and path. Cut the filler words instead.
@@ -60,7 +60,7 @@ The answer in the first sentence. Then why, with the context a reader needs to c
 <!-- vale on -->
 
 - The reply is the artefact. Never describe the work that made it.
-- A decision goes out as a 1-3-1. First, one issue. Make it self-contained and cover every critical fact. The user then decides from the reply alone. Then three options, one line each with its cost. Include every option the user gave you. Then one recommendation. Put it first among the options, and say what you checked to back it.
+- A decision goes out as a 1-3-1. First, one issue. Make it self-contained and cover every critical fact. The user then decides from the text alone. Then three options, one line each with its cost. Include every option the user gave you. Then one recommendation. Put it first among the options, and say what you checked to back it.
 - One decision at a time. Use a question tool where there is one. The user then answers in one move.
 - Bullets: five at most, one idea each. Keep them all of one kind.
 - Paragraphs: three sentences at most.
