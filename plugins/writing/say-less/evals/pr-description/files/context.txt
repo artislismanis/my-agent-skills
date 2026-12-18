@@ -1,0 +1,1 @@
+Support ticket: customers saw yesterday's prices for most of the morning. The cache kept prices for a day.

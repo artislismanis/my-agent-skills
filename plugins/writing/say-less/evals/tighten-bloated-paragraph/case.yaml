@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: tighten-bloated-paragraph
+expected_outcome: |
+  intro.md is much shorter, keeps the three facts (nightly at 02:00 UTC, reads from the orders table, writes a summary to the reports bucket), and drops the filler.
+context:
+  scaffold_script: place-files.sh

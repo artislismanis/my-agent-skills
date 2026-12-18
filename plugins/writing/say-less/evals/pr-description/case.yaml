@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: pr-description
+expected_outcome: |
+  pr.md opens with what the change does, then why, short, no headings for a small PR.
+context:
+  scaffold_script: place-files.sh

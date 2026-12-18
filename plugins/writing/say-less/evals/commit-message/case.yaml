@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: commit-message
+expected_outcome: |
+  A commit whose subject says what changed in the imperative, and whose body says why.
+context:
+  scaffold_script: place-files.sh

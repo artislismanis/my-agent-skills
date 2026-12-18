@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: code-comment-on-odd-line
+expected_outcome: |
+  One short comment on the odd line (sorting by updated_at descending so the newest row wins). No comments restating obvious code.
+context:
+  scaffold_script: place-files.sh

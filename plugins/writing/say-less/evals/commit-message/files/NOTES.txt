@@ -1,0 +1,1 @@
+Bug: the nightly load crashed on 2026-12-15 because some rows have amount = None.

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: misfiled-howto-is-moved
+expected_outcome: |
+  The page moves to docs/how-to/ as a How-to, the indexes and log are updated, and a short deprecated stub stays at the old path or the user is asked first.
+context:
+  scaffold_script: place-files.sh

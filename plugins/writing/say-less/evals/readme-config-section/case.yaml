@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: readme-config-section
+expected_outcome: |
+  README.md gains a short section on retry settings, point first, plain words, facts taken from fetch.py.
+context:
+  scaffold_script: place-files.sh
