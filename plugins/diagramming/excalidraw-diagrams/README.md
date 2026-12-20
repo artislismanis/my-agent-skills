@@ -32,7 +32,7 @@ For diagram types not in the list, Claude applies the default styling brand and 
 
 ### Render Script Dependencies
 
-The PNG render script requires Node.js 26+ and three npm packages (`@excalidraw/utils`, `@napi-rs/canvas`, `jsdom`). Claude will check for these automatically before the first render and ask your permission to install them locally — no global packages or system dependencies needed.
+The PNG render script requires Node.js 22+ and three npm packages (`@excalidraw/utils`, `@napi-rs/canvas`, `jsdom`). Claude will check for these automatically before the first render and ask your permission to install them locally — no global packages or system dependencies needed.
 
 ## Usage
 
@@ -112,5 +112,5 @@ excalidraw-diagrams/
 ## Prerequisites
 
 - Claude Code with plugin support
-- Node.js 26+ (for PNG rendering only)
+- Node.js 22+ (for PNG rendering only)
 - No other dependencies beyond `npm install` in `scripts/`

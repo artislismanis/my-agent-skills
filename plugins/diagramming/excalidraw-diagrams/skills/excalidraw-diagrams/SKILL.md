@@ -114,7 +114,7 @@ After saving:
 
 After saving a `.excalidraw` file, render it to PNG for visual validation.
 
-**Prerequisites**: Node.js 26+ must be available.
+**Prerequisites**: Node.js 22+ must be available.
 
 ### Dependency Check
 

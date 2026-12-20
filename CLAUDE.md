@@ -111,7 +111,7 @@ Installable via `claude mcp add` from npm/PyPI or directly from GitHub.
 ## Technology Rules
 
 - Choose **one primary language** per plugin: Python, TypeScript/Node, or Bash.
-- **Supported runtimes**: Node.js 26+ for JS/TS scripts, Python 3.12+ for Python scripts.
+- **Supported runtimes**: a plugin script supports Node.js 22+ and Python 3.12+. Work on this repo uses Node.js 26.
 - Scripts in `skills/*/scripts/` must use self-contained dependency declarations to avoid requiring manual setup steps.
 - Any cross-language use within a plugin requires a **Technology Decisions** section in the plugin's `README.md` with justification.
 

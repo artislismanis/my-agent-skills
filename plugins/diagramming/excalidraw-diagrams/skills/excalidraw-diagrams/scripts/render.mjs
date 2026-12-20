@@ -6,7 +6,7 @@
  *   node render.mjs <input-path> [output-path] [--width <pixels>]
  *
  * Prerequisites:
- *   Node.js 26+
+ *   Node.js 22+
  *   npm install  (run once in this directory)
  *
  * Exit codes:
