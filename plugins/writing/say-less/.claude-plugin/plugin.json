@@ -1,7 +1,7 @@
 {
   "name": "say-less",
-  "version": "0.2.0",
-  "description": "Say less: a plain-words prose style for docs, comments, commits, PRs, tickets and chat. A skill, a reviewer agent, an output style, hooks and Vale",
+  "version": "0.3.0",
+  "description": "Say less: a plain-words prose style for docs, comments, commits, PRs, tickets and chat. Run /say-less:set-up after installing. A skill, a reviewer agent, an output style, hooks and Vale",
   "author": {
     "name": "Artis Lismanis"
   },
@@ -16,7 +16,7 @@
     "vale": {
       "type": "boolean",
       "title": "Run Vale",
-      "description": "Run Vale with the plugin config after each write. Needs Vale on PATH: uv tool install vale==3.31.0 && vale --version.",
+      "description": "Run Vale with the plugin config after each write. Needs Vale, which /say-less:set-up installs.",
       "default": false
     },
     "reviewer": {

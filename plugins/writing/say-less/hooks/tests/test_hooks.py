@@ -808,7 +808,7 @@ class TestGate:
         assert done.returncode == 1
 
     @staticmethod
-    def run_with_uv(project, tmp_path, event, payload, uv):
+    def run_with_uv(project, tmp_path, event, payload, uv, **options):
         """Run the `hooks.json` command for one event with a `uv` from the test.
 
         Returns:
@@ -832,6 +832,7 @@ class TestGate:
                 "CLAUDE_PROJECT_DIR": str(project),
                 "CLAUDE_PLUGIN_ROOT": str(HOOKS.parent),
                 "CLAUDE_PLUGIN_OPTION_HOOK_MODE": "enforce",
+                **options,
             },
             check=False,
         )
@@ -864,6 +865,72 @@ class TestGate:
         assert "setup.sh" in out["systemMessage"]
         assert "setup.sh" in out["hookSpecificOutput"]["additionalContext"]
 
+    def test_names_the_fix_above_the_error(self, project, tmp_path):
+        """Claude Code shows the first line alone, so that line names the set-up."""
+        done = self.run_with_uv(
+            project, tmp_path, "PostToolUse", self.WRITE_MD, "echo nope >&2; exit 1"
+        )
+        first, *rest = done.stderr.splitlines()
+        assert "/say-less:set-up" in first
+        assert "nope" in rest
+
+    @pytest.mark.parametrize(("option", "warns"), [("true", True), ("false", False)])
+    def test_warns_at_the_start_where_vale_is_on_and_missing(
+        self, project, tmp_path, option, warns
+    ):
+        """The `vale` option without Vale warns once, as missing packages do."""
+        done = self.run_with_uv(
+            project,
+            tmp_path,
+            "SessionStart",
+            {},
+            "exit 0",
+            CLAUDE_PLUGIN_OPTION_VALE=option,
+        )
+        assert ("--vale" in done.stdout) is warns
+
+    def test_the_vale_setting_of_a_repo_warns_too(self, project, tmp_path):
+        """A repo that turns Vale on warns a teammate who has none."""
+        (project / ".claude").mkdir(exist_ok=True)
+        (project / ".claude/say-less.json").write_text('{"vale": true}')
+        done = self.run_with_uv(project, tmp_path, "SessionStart", {}, "exit 0")
+        assert "--vale" in done.stdout
+
+    def test_init_runs_the_setup(self):
+        """`claude --init-only` gets a container ready with no prompt."""
+        hooks = json.loads((HOOKS / "hooks.json").read_text())["hooks"]
+        assert hooks["Setup"][0]["matcher"] == "init"
+        assert hooks["Setup"][0]["hooks"][0]["command"].endswith(
+            '/hooks/setup.sh" --tools'
+        )
+
+    @pytest.mark.parametrize(
+        ("args", "code"), [((), 1), (("--tools",), 0), (("--check", "--tools"), 1)]
+    )
+    def test_setup_installs_uv_where_asked(self, tmp_path, args, code):
+        """Only `--tools` without `--check` fetches `uv`, and the same run then uses it."""
+        bin_dir, home = tmp_path / "bin", tmp_path / "home"
+        bin_dir.mkdir()
+        for tool in (*GATE_TOOLS, "mkdir", "chmod"):
+            (bin_dir / tool).symlink_to(shutil.which(tool))
+        local = home / ".local/bin"
+        # Stands in for the installer, which curl writes to its last argument.
+        (bin_dir / "curl").write_text(
+            "#!/bin/sh\nfor out; do :; done\n"
+            f'echo \'mkdir -p {local}; echo "#!/bin/sh" >{local}/uv;'
+            f' chmod +x {local}/uv\' >"$out"\n'
+        )
+        (bin_dir / "curl").chmod(0o755)
+        done = subprocess.run(
+            [str(bin_dir / "sh"), str(HOOKS / "setup.sh"), *args],
+            capture_output=True,
+            text=True,
+            env={"PATH": str(bin_dir), "HOME": str(home)},
+            check=False,
+        )
+        assert done.returncode == code, done.stderr
+        assert (local / "uv").exists() is (code == 0)
+
     def test_setup_syncs_every_locked_script(self, tmp_path):
         """The setup command fetches the packages for each script with a lock."""
         log = tmp_path / "calls"
@@ -877,10 +944,11 @@ class TestGate:
             env={**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"},
             check=True,
         )
-        synced = {line.split()[-1] for line in log.read_text().splitlines()}
+        calls = [c for c in log.read_text().splitlines() if c.startswith("sync")]
+        synced = {line.split()[-1] for line in calls}
         locks = {str(p)[: -len(".lock")] for p in HOOKS.parent.glob("**/*.py.lock")}
         assert synced == {p for p in locks if "/vale/" not in p}
-        assert all("--locked" in line for line in log.read_text().splitlines())
+        assert all("--locked" in line for line in calls)
 
 
 @pytest.fixture(scope="module")
@@ -903,6 +971,49 @@ def ready_cache(tmp_path_factory):
     if done.returncode:
         pytest.skip(f"setup.sh could not fetch the packages: {done.stderr}")
     return cache
+
+
+@pytest.mark.skipif(shutil.which("uv") is None, reason="needs uv")
+class TestCheck:
+    """`setup.sh --check` runs the real hook against a real cache."""
+
+    @staticmethod
+    def check(cache, *args, **env):
+        """Run the check against one cache.
+
+        Returns:
+            The finished process.
+
+        """
+        return subprocess.run(
+            [shutil.which("sh"), str(HOOKS / "setup.sh"), "--check", *args],
+            capture_output=True,
+            text=True,
+            env={**os.environ, "UV_CACHE_DIR": str(cache), **env},
+            check=False,
+        )
+
+    @pytest.mark.parametrize(("version", "code"), [("3.31.4", 0), ("3.9.0", 1)])
+    def test_vale_counts_where_asked(self, ready_cache, tmp_path, version, code):
+        """With `--vale`, a release the styles are not tested on fails the check."""
+        (tmp_path / "vale").write_text(f"#!/bin/sh\necho vale version {version}\n")
+        (tmp_path / "vale").chmod(0o755)
+        path = f"{tmp_path}{os.pathsep}{os.environ['PATH']}"
+        assert self.check(ready_cache, "--vale", PATH=path).returncode == code
+        assert self.check(ready_cache, PATH=path).returncode == 0
+
+    def test_passes_once_the_hook_reports_a_fault(self, ready_cache):
+        """A ready machine passes on a report from the hook itself."""
+        done = self.check(ready_cache)
+        assert done.returncode == 0, done.stdout
+        assert "test write: ok" in done.stdout
+
+    def test_fails_where_the_packages_are_missing(self, tmp_path):
+        """An empty cache fails, and the check fetches nothing to fix it."""
+        for _ in range(2):
+            done = self.check(tmp_path / "empty")
+            assert done.returncode == 1
+            assert "packages: MISSING" in done.stdout
 
 
 @pytest.mark.skipif(shutil.which("uv") is None, reason="needs uv")

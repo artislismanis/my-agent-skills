@@ -7,6 +7,7 @@ A prose style for every word you and your agents write. That covers docs, commen
 | Part | Name | What it does |
 | --- | --- | --- |
 | Skill | `say-less:prose` | The rules. Claude loads it before it writes prose |
+| Skill | `say-less:set-up` | Gets a machine ready, changes the options and checks the hooks |
 | Agent | `say-less:prose-review` | Reads a finished file with fresh eyes and reports faults |
 | Output style | `say-less:say-less` | Puts the rules on chat replies. Pick it with `/output-style` |
 | Hooks | `hooks/hooks.json` | Check each file after a write, and block where you ask for it |
@@ -14,53 +15,78 @@ A prose style for every word you and your agents write. That covers docs, commen
 
 The output style is opt-in. The plugin never forces it on.
 
+## What it needs
+
+Installing the plugin fetches none of these. `/say-less:set-up` installs whichever are missing, after one yes from you. It needs `curl` or `wget`.
+
+| Needs | For | Where it comes from |
+| --- | --- | --- |
+| [`uv`](https://docs.astral.sh/uv/getting-started/installation/) | The hooks and the checker | `astral.sh`, into `~/.local/bin`. Your own copy works too |
+| Python 3.12 or later | The hooks and the checker | `uv`, where it finds none |
+| `markdown-it-py` 4.2.0 and what it needs | The hooks and the checker | PyPI, and only what the lock files name |
+| [Vale](https://vale.sh/) 3.31.0 | The `vale` option alone | PyPI, through `uv tool` |
+
+The hooks run in `sh`, so Windows needs WSL or Git Bash. `uv` finds Python but the hooks never download it.
+
 ## Install
 
-Do each step once per machine. The hooks do nothing until step 3 has run.
+Do this once per machine. **The hooks check nothing until step 2 has run.**
 
-1. **Install the plugin.**
+1. **Install the plugin:**
 
    ```text
+   /plugin marketplace add artislismanis/my-agent-skills
    /plugin install say-less@my-agent-skills
    ```
 
-2. **Set the options.** Run `/plugin configure say-less@my-agent-skills`, or use the plugin rows of `/config`. The keys are under [Settings](#settings). Claude Code saves them to `~/.claude/settings.json`.
-
-3. **Fetch the hook packages.** The hooks run offline on locked packages, so they need this first:
-
-   ```bash
-   sh ~/.claude/plugins/cache/my-agent-skills/say-less/<version>/hooks/setup.sh
-   ```
-
-   It needs [`uv`](https://docs.astral.sh/uv/) and Python 3.12 or later. `uv` finds Python but never downloads it.
-
-4. **Install Vale,** if you set `vale` on:
-
-   ```bash
-   uv tool install vale==3.31.0 && vale --version
-   ```
-
-   The first `vale --version` downloads the Vale binary. The styles pass their tests on 3.31. The hook warns about any other release. In a devcontainer, add this line to its setup.
-
-5. **Restart Claude Code.** Hooks and options load when a session starts.
-
-6. **Check it works.** Ask Claude to write `check.md` with this line:
+2. **Restart Claude Code, then run the set-up:**
 
    ```text
-   It is really important — note this.
+   /say-less:set-up
    ```
 
-   Claude then gets a report on the dash and the filler word. Where the report is missing, run step 3 again. The session also warns of it as it starts.
+   It sets the options under [Settings](#settings) with you, then installs what is missing. Last, it hands the hook a bad file to check it reports the fault.
+
+3. **Restart Claude Code in a new terminal.** Options load when a session starts.
+
+4. **Check a real write.** Ask Claude to write `check.md` with this line. Claude gets a report on the filler word:
+
+   ```text
+   It is really important.
+   ```
+
+Run the set-up again after `uv cache clean`. Run it after an update too, if the session warns you as it starts.
+
+### Without a prompt
+
+For a container or a script, set the options as you install. `claude --init-only` then installs all of the above, with Vale where `vale` is on:
+
+```bash
+claude plugin marketplace add artislismanis/my-agent-skills
+claude plugin install say-less@my-agent-skills \
+  --config hook_mode=advise --config vale=true
+claude --init-only
+```
+
+That last command prints nothing, even where it fails. This one checks the result, and exits 1 where the hooks cannot run. Drop `--vale` where you left Vale off. It needs [`jq`](https://jqlang.org/):
+
+```bash
+sh "$(claude plugin list --json |
+  jq -r '.[] | select(.id == "say-less@my-agent-skills") | .installPath')/hooks/setup.sh" --check --vale
+```
 
 ### What fails, and how
 
-- A hook that cannot run lets the write go ahead. It names the fix beside the error.
+- A hook that cannot run lets the write go ahead. It names the fix above the error.
+- A session warns as it starts where `uv`, Python or the packages are missing. It warns of a missing Vale where `vale` is on. With `hook_mode` at `off` it says nothing.
 - The guard under `enforce` is the one hook that blocks. A fault in `uv` or Python lets the call through.
 - With `vale` on and Vale missing, the hook says so. The skill then offers the install line for you to approve.
 - Each hook runs `hooks/gate.sh` first. It starts `uv` where there is work. With `advise` set, the work is a Markdown or Python write. A command that sends a message counts too.
 - The hooks ignore the venv of the project they run in. They ignore its `.python-version` pin and its `uv` config too.
 
 ## Settings
+
+Run `/say-less:set-up` to change these, or `/plugin configure say-less@my-agent-skills`. Claude Code saves them to `~/.claude/settings.json`. Restart it to load them.
 
 | Key | Values | Default |
 | --- | --- | --- |
