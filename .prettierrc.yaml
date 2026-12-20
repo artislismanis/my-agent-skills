@@ -1,0 +1,4 @@
+overrides:
+  - files: "*.{js,mjs,cjs,ts}"
+    options:
+      singleQuote: true
