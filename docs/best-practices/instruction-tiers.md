@@ -19,7 +19,7 @@ Being read last is not precedence. The docs are explicit that contradictions res
 |-------|----------|-------------|
 | Every machine, portable behaviour | `my-claude` plugin `rules/`, synced to `~/.claude/rules/my-claude/` | Just me, everywhere |
 | One machine only | `~/.claude/CLAUDE.md` | Just me, this box |
-| One project, team-wide | `./CLAUDE.md` or `./.claude/CLAUDE.md` | The team, via git |
+| One project, team-wide | `./AGENTS.md`, with `@AGENTS.md` as the one line in `./CLAUDE.md` | The team, via git |
 | One project, personal | `./CLAUDE.local.md`, gitignored | Just me, this checkout |
 
 Settings are a separate hierarchy: `~/.claude/settings.json`, a project's `.claude/settings.json`, and `./.claude/settings.local.json` for per-machine overrides.
