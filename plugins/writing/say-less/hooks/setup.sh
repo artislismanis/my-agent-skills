@@ -1,10 +1,11 @@
 #!/bin/sh
 # Get this machine ready for the hooks, or say what it still needs.
 #
-# Usage: sh setup.sh [--check] [--vale]
+# Usage: sh setup.sh [--check] [--tools] [--vale]
 #
 #   (none)   fetch the packages each locked script needs
-#   --vale   fetch them, then install Vale
+#   --tools  first install uv and Python 3.12 where they are missing
+#   --vale   install Vale last
 #   --check  install nothing, and exit 1 where the hooks cannot run. With
 #            --vale, a missing or untested Vale fails too
 #
@@ -15,6 +16,7 @@ hooks=$(cd "$(dirname "$0")" && pwd)
 . "$hooks/uv.sh"
 root=$(dirname "$hooks")
 vale_release=3.31.0
+uv_release=0.14.0
 
 say() {
 	printf 'say-less: %s\n' "$1"
@@ -67,12 +69,14 @@ check() {
 
 want_vale=
 want_check=
+want_tools=
 for arg; do
 	case $arg in
 	--check) want_check=1 ;;
+	--tools) want_tools=1 ;;
 	--vale) want_vale=1 ;;
 	*)
-		say "unknown option $arg. Use --check or --vale." >&2
+		say "unknown option $arg. Use --check, --tools or --vale." >&2
 		exit 2
 		;;
 	esac
@@ -82,12 +86,36 @@ case ${CLAUDE_PLUGIN_OPTION_VALE:-} in
 true | 1) want_vale=1 ;;
 esac
 
+has_python() {
+	uv python find --no-config --no-python-downloads "$python" >/dev/null 2>&1
+}
+
+# Into a file first, so a download cut short never runs.
+install_uv() {
+	installer=$(mktemp) || return 1
+	url=https://astral.sh/uv/$uv_release/install.sh
+	if command -v curl >/dev/null 2>&1; then
+		curl -LsSf "$url" -o "$installer"
+	else
+		wget -qO "$installer" "$url"
+	fi && sh "$installer"
+	status=$?
+	rm -f "$installer"
+	return "$status"
+}
+
+if [ -n "$want_tools" ] && [ -z "$want_check" ]; then
+	command -v uv >/dev/null 2>&1 || install_uv
+	if command -v uv >/dev/null 2>&1 && ! has_python; then
+		uv python install --no-config 3.12
+	fi
+fi
 if ! command -v uv >/dev/null 2>&1; then
-	say "uv: MISSING. Install it, then run this again: https://docs.astral.sh/uv/getting-started/installation/" >&2
+	say "uv: MISSING. Run: sh '$hooks/setup.sh' --tools" >&2
 	exit 1
 fi
-if ! uv python find --no-config --no-python-downloads "$python" >/dev/null 2>&1; then
-	say "Python 3.12 or later: MISSING. Run: uv python install 3.12" >&2
+if ! has_python; then
+	say "Python 3.12 or later: MISSING. Run: sh '$hooks/setup.sh' --tools" >&2
 	exit 1
 fi
 

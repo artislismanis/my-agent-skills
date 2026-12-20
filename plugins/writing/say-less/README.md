@@ -17,41 +17,39 @@ The output style is opt-in. The plugin never forces it on.
 
 ## What it needs
 
-Installing the plugin fetches none of these. You install `uv` and Python. `/say-less:set-up` fetches the other two.
+Installing the plugin fetches none of these. `/say-less:set-up` installs whichever are missing, after one yes from you. It needs `curl` or `wget`.
 
-| Needs | For | How to get it |
+| Needs | For | Where it comes from |
 | --- | --- | --- |
-| [`uv`](https://docs.astral.sh/uv/getting-started/installation/) | The hooks and the checker | The link, or a tool manager such as `mise` |
-| Python 3.12 or later | The hooks and the checker | `uv python install 3.12` |
-| `markdown-it-py` 4.2.0 and what it needs | The hooks and the checker | `/say-less:set-up`, which fetches only what the lock files name |
-| [Vale](https://vale.sh/) 3.31.0 | The `vale` option alone | `/say-less:set-up`, where you turn `vale` on |
+| [`uv`](https://docs.astral.sh/uv/getting-started/installation/) | The hooks and the checker | `astral.sh`, into `~/.local/bin`. Your own copy works too |
+| Python 3.12 or later | The hooks and the checker | `uv`, where it finds none |
+| `markdown-it-py` 4.2.0 and what it needs | The hooks and the checker | PyPI, and only what the lock files name |
+| [Vale](https://vale.sh/) 3.31.0 | The `vale` option alone | PyPI, through `uv tool` |
 
 The hooks run in `sh`, so Windows needs WSL or Git Bash. `uv` finds Python but the hooks never download it.
 
 ## Install
 
-Do this once per machine. **The hooks check nothing until step 3 has run.**
+Do this once per machine. **The hooks check nothing until step 2 has run.**
 
-1. **Install `uv` and Python 3.12,** from the table above.
-
-2. **Install the plugin:**
+1. **Install the plugin:**
 
    ```text
    /plugin marketplace add artislismanis/my-agent-skills
    /plugin install say-less@my-agent-skills
    ```
 
-3. **Restart Claude Code, then run the set-up:**
+2. **Restart Claude Code, then run the set-up:**
 
    ```text
    /say-less:set-up
    ```
 
-   It sets the options under [Settings](#settings) with you, then fetches the packages. It installs Vale if you want it. Last, it hands the hook a bad file to check it reports the fault.
+   It sets the options under [Settings](#settings) with you, then installs what is missing. Last, it hands the hook a bad file to check it reports the fault.
 
-4. **Restart Claude Code again.** Options load when a session starts.
+3. **Restart Claude Code in a new terminal.** Options load when a session starts.
 
-5. **Check a real write.** Ask Claude to write `check.md` with this line. Claude gets a report on the filler word:
+4. **Check a real write.** Ask Claude to write `check.md` with this line. Claude gets a report on the filler word:
 
    ```text
    It is really important.
@@ -61,7 +59,7 @@ Run the set-up again after `uv cache clean`. Run it after an update too, if the 
 
 ### Without a prompt
 
-For a container or a script, set the options as you install. `claude --init-only` then runs `hooks/setup.sh`, which installs Vale too where `vale` is on:
+For a container or a script, set the options as you install. `claude --init-only` then installs all of the above, with Vale where `vale` is on:
 
 ```bash
 claude plugin marketplace add artislismanis/my-agent-skills

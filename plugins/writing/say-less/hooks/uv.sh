@@ -6,5 +6,9 @@
 # `--no-config` skips the user config too, so all three read the same settings.
 
 unset VIRTUAL_ENV
+# The uv installer puts uv and Vale here, and a session started before it ran
+# has no such folder on PATH.
+PATH="$PATH:${XDG_BIN_HOME:-$HOME/.local/bin}"
+export PATH
 python='>=3.12'
 isolated="--no-config --no-python-downloads --python $python"

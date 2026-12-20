@@ -9,7 +9,7 @@ description: Set up say-less on this machine. Checks for uv and Python, fetches
 
 # Set up say-less
 
-Installing the plugin does not finish the job. The hooks need packages that no install step fetches. The set-up works once step 5 passes.
+Installing the plugin does not finish the job. This skill installs the rest itself, on any machine. The set-up works once step 5 passes.
 
 ## 1. See what is missing
 
@@ -20,7 +20,7 @@ claude plugin configure say-less@my-agent-skills --json
 
 The first command installs nothing. The second lists the options, with the values in use under `inputs`. Those under `unconfigured` still hold their defaults.
 
-Where `uv` or Python is missing, give the user the link or the command it prints, then wait. Neither is yours to install unasked. Run the check again after each one, since it stops at the first thing missing.
+The check stops at the first thing missing. Step 3 installs whatever it finds, so carry on.
 
 ## 2. Ask for the options
 
@@ -39,12 +39,19 @@ echo '{"hook_mode": "advise", "vale": "false", "reviewer": "false"}' |
   claude plugin configure say-less@my-agent-skills --values-stdin
 ```
 
-## 3. Fetch the packages
+## 3. Install what is missing
 
-Tell the user this downloads from PyPI, then run it. Add `--vale` where `vale` is `true`:
+One command does it all. It skips what is already there:
+
+- `uv`, from `astral.sh`, into `~/.local/bin`
+- Python 3.12, through `uv`
+- The packages the hooks need, from PyPI
+- Vale, through `uv`, with `--vale`
+
+Tell the user which of these are missing. Ask for one yes, then run it. Add `--vale` where `vale` is `true`:
 
 ```bash
-sh "${CLAUDE_PLUGIN_ROOT}/hooks/setup.sh"
+sh "${CLAUDE_PLUGIN_ROOT}/hooks/setup.sh" --tools
 ```
 
 ## 4. Offer the output style
@@ -65,5 +72,5 @@ It has to exit 0. Never say the set-up is done on anything less.
 
 Give one line for each part: the packages, each option, Vale and the output style. Name any step the user skipped. Then give the user these two last steps:
 
-1. Restart Claude Code, since options load when a session starts.
+1. Restart Claude Code in a new terminal. Options load when a session starts, and the new terminal finds `uv`.
 2. Ask Claude to write `check.md` with the line `It is really important.` Claude gets a report on the filler word. That proves Claude Code runs the hook, which step 5 cannot.

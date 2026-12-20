@@ -900,7 +900,36 @@ class TestGate:
         """`claude --init-only` gets a container ready with no prompt."""
         hooks = json.loads((HOOKS / "hooks.json").read_text())["hooks"]
         assert hooks["Setup"][0]["matcher"] == "init"
-        assert hooks["Setup"][0]["hooks"][0]["command"].endswith('/hooks/setup.sh"')
+        assert hooks["Setup"][0]["hooks"][0]["command"].endswith(
+            '/hooks/setup.sh" --tools'
+        )
+
+    @pytest.mark.parametrize(
+        ("args", "code"), [((), 1), (("--tools",), 0), (("--check", "--tools"), 1)]
+    )
+    def test_setup_installs_uv_where_asked(self, tmp_path, args, code):
+        """Only `--tools` without `--check` fetches `uv`, and the same run then uses it."""
+        bin_dir, home = tmp_path / "bin", tmp_path / "home"
+        bin_dir.mkdir()
+        for tool in (*GATE_TOOLS, "mkdir", "chmod"):
+            (bin_dir / tool).symlink_to(shutil.which(tool))
+        local = home / ".local/bin"
+        # Stands in for the installer, which curl writes to its last argument.
+        (bin_dir / "curl").write_text(
+            "#!/bin/sh\nfor out; do :; done\n"
+            f'echo \'mkdir -p {local}; echo "#!/bin/sh" >{local}/uv;'
+            f' chmod +x {local}/uv\' >"$out"\n'
+        )
+        (bin_dir / "curl").chmod(0o755)
+        done = subprocess.run(
+            [str(bin_dir / "sh"), str(HOOKS / "setup.sh"), *args],
+            capture_output=True,
+            text=True,
+            env={"PATH": str(bin_dir), "HOME": str(home)},
+            check=False,
+        )
+        assert done.returncode == code, done.stderr
+        assert (local / "uv").exists() is (code == 0)
 
     def test_setup_syncs_every_locked_script(self, tmp_path):
         """The setup command fetches the packages for each script with a lock."""

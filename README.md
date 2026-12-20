@@ -40,11 +40,11 @@ Then install individual plugins:
 /plugin install <plugin-name>@my-agent-skills
 ```
 
-Some plugins need more than that. Claude Code installs none of it for you:
+Some plugins need more than that. Installing the plugin does not fetch it:
 
 | Plugin | Needs | Then run |
 |---|---|---|
-| `say-less` | `uv`, Python 3.12 or later, and Vale if you turn it on | `/say-less:set-up` |
+| `say-less` | `uv`, Python 3.12 or later, and Vale if you turn it on | `/say-less:set-up`, which installs them |
 | `my-claude` | Nothing | `/my-claude:set-up` |
 | `repo-docs` | `uv`, which fetches `pyyaml` on first use | Nothing |
 | `excalidraw-diagrams` | Node.js 22 or later, and three npm packages | Nothing. Claude asks to install the packages before the first render |

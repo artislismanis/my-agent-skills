@@ -79,9 +79,9 @@ esac
 if [ "$event" = SessionStart ]; then
 	warning=
 	if ! command -v uv >/dev/null 2>&1; then
-		warning="say-less: uv is not on PATH, so the prose hooks cannot run. Install it once per machine: https://docs.astral.sh/uv/getting-started/installation/"
+		warning="say-less: uv is not on PATH, so the prose hooks cannot run. Install it once per machine: $setup --tools"
 	elif ! uv python find --no-config --no-python-downloads "$python" >/dev/null 2>&1; then
-		warning="say-less: uv finds no Python 3.12 or later, so the prose hooks cannot run. Install one once per machine: uv python install 3.12"
+		warning="say-less: uv finds no Python 3.12 or later, so the prose hooks cannot run. Install one once per machine: $setup --tools"
 	else
 		# The same flags as the run below, so the warning shows wherever a hook fails.
 		for lock in "$(dirname "$0")"/*.py.lock; do
