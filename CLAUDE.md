@@ -111,7 +111,7 @@ Installable via `claude mcp add` from npm/PyPI or directly from GitHub.
 ## Technology Rules
 
 - Choose **one primary language** per plugin: Python, TypeScript/Node, or Bash.
-- **Supported runtimes**: Node.js 22+ for JS/TS scripts, Python 3.12+ for Python scripts.
+- **Supported runtimes**: Node.js 26+ for JS/TS scripts, Python 3.12+ for Python scripts.
 - Scripts in `skills/*/scripts/` must use self-contained dependency declarations to avoid requiring manual setup steps.
 - Any cross-language use within a plugin requires a **Technology Decisions** section in the plugin's `README.md` with justification.
 
@@ -161,7 +161,7 @@ The repository includes a VS Code devcontainer (`.devcontainer/`) that provides 
 
 **What the devcontainer provides:**
 
-- **Node.js 22** managed via nvm
+- **Node.js 26** managed via nvm
 - **Python 3.12** managed via uv
 - **zsh** as default shell with Oh My Zsh, powerlevel10k theme, and Atuin shell history (all installed directly in the Dockerfile — no devcontainer features)
 - **Claude Code CLI** installed globally via npm

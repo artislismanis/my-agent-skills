@@ -1,3 +1,5 @@
+default_language_version:
+  node: 26.15.1
 exclude: ^plugins/writing/say-less/vale/styles/
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks

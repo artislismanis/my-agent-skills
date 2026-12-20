@@ -47,7 +47,7 @@ Some plugins need more than that. Installing the plugin does not fetch it:
 | `say-less` | `uv`, Python 3.12 or later, and Vale if you turn it on | `/say-less:set-up`, which installs them |
 | `my-claude` | Nothing | `/my-claude:set-up` |
 | `repo-docs` | `uv`, which fetches `pyyaml` on first use | Nothing |
-| `excalidraw-diagrams` | Node.js 22 or later, and three npm packages | Nothing. Claude asks to install the packages before the first render |
+| `excalidraw-diagrams` | Node.js 26 or later, and three npm packages | Nothing. Claude asks to install the packages before the first render |
 | `worktrunk` | The [`wt`](https://worktrunk.dev/) command | Nothing |
 
 The `README.md` of each plugin in this repo has the details.
@@ -64,7 +64,7 @@ The `README.md` of each plugin in this repo has the details.
 
 1. Clone the repository and open it in VS Code
 2. When prompted, click **"Reopen in Container"** (or open the command palette and run **"Dev Containers: Reopen in Container"**)
-3. Wait for the container to build — Node.js 22, Python 3.12, Claude Code CLI, and all tools will be available automatically
+3. Wait for the container to build — Node.js 26, Python 3.12, Claude Code CLI, and all tools will be available automatically
 
 ### Firewall (local Docker only — skip in Codespaces)
 

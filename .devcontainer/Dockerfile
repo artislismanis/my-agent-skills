@@ -97,13 +97,13 @@ RUN { printf '%s\n' \
 # Layer: Shell history persistence (wires zsh HISTFILE to the devcontainer-history volume mount)
 ENV HISTFILE=/commandhistory/.zsh_history
 
-# Layer: nvm + Node.js 22
+# Layer: nvm + Node.js 26
 # nvm installer auto-adds sourcing to ~/.bashrc and ~/.zshrc
 ENV NVM_DIR=/home/vscode/.nvm
 RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash \
   && . "${NVM_DIR}/nvm.sh" \
-  && nvm install 22 \
-  && nvm alias default 22
+  && nvm install 26 \
+  && nvm alias default 26
 
 # Layer: Python 3.12 via uv
 RUN uv python install 3.12
