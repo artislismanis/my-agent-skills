@@ -133,7 +133,7 @@ uv run --no-config --python '>=3.12' --locked --offline \
 vale --config plugins/writing/say-less/vale/.vale.ini <path>
 ```
 
-Run Vale from the root of the repo, and give the path from there. A `[CLAUDE.md]` section in `.vale.ini` needs that path to match.
+Run Vale from the root of the repo, and give the path from there. The `[AGENTS.md]` and `[CLAUDE.md]` sections in `.vale.ini` need that path to match.
 
 ## Tests
 
