@@ -177,8 +177,9 @@ ERROR = frozenset(
 SCOPED = {
     # A reviewer signs these boxes, so first person is the point of them.
     ".github/PULL_REQUEST_TEMPLATE.md": {"Google.FirstPerson": "NO"},
-    # This file keeps the section titles the Claude Code convention asks for.
+    # These files keep the section titles the Claude Code convention asks for.
     "CLAUDE.md": {"Google.Headings": "NO"},
+    "AGENTS.md": {"Google.Headings": "NO"},
 }
 
 
