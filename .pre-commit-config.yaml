@@ -1,6 +1,6 @@
 default_language_version:
   node: 26.15.1
-exclude: ^plugins/writing/say-less/vale/styles/
+exclude: ^plugins/(writing/say-less/vale/styles/|[^/]+/[^/]+/evals/[^/]+/files/|obsidian/(obsidian-skills|obsidian-tandem-comments)/skills/)
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -15,18 +15,24 @@ repos:
     rev: v3.1.0
     hooks:
       - id: prettier
-        types: [javascript, ts, json, yaml]
+        types: [file]
+        types_or: [javascript, ts, json, yaml]
 
   - repo: https://github.com/pre-commit/mirrors-eslint
     rev: v10.1.0
     hooks:
       - id: eslint
-        types: [javascript, ts]
+        types: [file]
+        types_or: [javascript, ts]
         additional_dependencies:
-          - eslint
+          - eslint@10.1.0
+          - "@eslint/js@10.0.1"
+          - globals
+          - typescript
+          - typescript-eslint
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.15.7
+    rev: v0.16.0
     hooks:
       - id: ruff-check
         args: [--fix]

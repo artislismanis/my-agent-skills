@@ -23,7 +23,9 @@ const scriptDir = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 
 if (args.length === 0 || args[0] === '--help' || args[0] === '-h') {
-  console.log('Usage: node render.mjs <input-path> [output-path] [--width <pixels>]');
+  console.log(
+    'Usage: node render.mjs <input-path> [output-path] [--width <pixels>]',
+  );
   process.exit(args.length === 0 ? 1 : 0);
 }
 
@@ -78,12 +80,16 @@ try {
 }
 
 if (doc.type !== 'excalidraw') {
-  console.error('Error: input is not an Excalidraw document (missing type: "excalidraw")');
+  console.error(
+    'Error: input is not an Excalidraw document (missing type: "excalidraw")',
+  );
   process.exit(1);
 }
 
 if (doc.version !== 2) {
-  console.error(`Error: unsupported Excalidraw schema version ${doc.version} (expected 2)`);
+  console.error(
+    `Error: unsupported Excalidraw schema version ${doc.version} (expected 2)`,
+  );
   process.exit(1);
 }
 
@@ -93,7 +99,10 @@ if (!Array.isArray(doc.elements)) {
 }
 
 const bgColor = doc.appState?.viewBackgroundColor ?? '#ffffff';
-if (!/^#[0-9a-fA-F]{3}([0-9a-fA-F]{3}([0-9a-fA-F]{2})?)?$/.test(bgColor) && bgColor !== 'transparent') {
+if (
+  !/^#[0-9a-fA-F]{3}([0-9a-fA-F]{3}([0-9a-fA-F]{2})?)?$/.test(bgColor) &&
+  bgColor !== 'transparent'
+) {
   console.error('Error: invalid viewBackgroundColor value');
   process.exit(1);
 }
@@ -107,7 +116,10 @@ const { JSDOM } = await import('jsdom');
 const napiCanvas = await import('@napi-rs/canvas');
 const { GlobalFonts } = napiCanvas;
 
-const fontsDir = resolve(scriptDir, 'node_modules/@excalidraw/utils/dist/prod/assets');
+const fontsDir = resolve(
+  scriptDir,
+  'node_modules/@excalidraw/utils/dist/prod/assets',
+);
 
 const fontMap = {
   'Nunito ExtraLight Medium.ttf': 'Nunito',
@@ -147,7 +159,9 @@ const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', {
 global.window = dom.window;
 global.document = dom.window.document;
 Object.defineProperty(global, 'navigator', {
-  value: dom.window.navigator, writable: true, configurable: true,
+  value: dom.window.navigator,
+  writable: true,
+  configurable: true,
 });
 global.HTMLElement = dom.window.HTMLElement;
 global.HTMLCanvasElement = dom.window.HTMLCanvasElement;
@@ -162,7 +176,9 @@ global.NodeList = dom.window.NodeList;
 global.Blob = dom.window.Blob;
 global.URL = dom.window.URL;
 Object.defineProperty(global, 'crypto', {
-  value: globalThis.crypto, writable: true, configurable: true,
+  value: globalThis.crypto,
+  writable: true,
+  configurable: true,
 });
 global.requestAnimationFrame = (cb) => setTimeout(cb, 0);
 global.cancelAnimationFrame = (id) => clearTimeout(id);
@@ -179,7 +195,9 @@ class FontFace {
     this.status = 'loaded';
     this.loaded = Promise.resolve(this);
   }
-  async load() { return this; }
+  async load() {
+    return this;
+  }
 }
 global.FontFace = FontFace;
 
@@ -189,12 +207,14 @@ if (!document.fonts) {
   fontSet.check = () => true;
   fontSet.load = async () => [];
   Object.defineProperty(document, 'fonts', {
-    value: fontSet, writable: true, configurable: true,
+    value: fontSet,
+    writable: true,
+    configurable: true,
   });
 }
 
 const origCreateElement = document.createElement.bind(document);
-document.createElement = function(tagName, options) {
+document.createElement = function (tagName, options) {
   if (tagName.toLowerCase() === 'canvas') {
     const canvas = napiCanvas.createCanvas(300, 150);
     canvas.style = {};
@@ -211,7 +231,8 @@ const { exportToCanvas } = await import('@excalidraw/utils');
 const origConsoleWarn = console.warn;
 console.warn = (...args) => {
   const msg = args[0];
-  if (typeof msg === 'string' && msg.includes("Couldn't transform font-face")) return;
+  if (typeof msg === 'string' && msg.includes("Couldn't transform font-face"))
+    return;
   origConsoleWarn.apply(console, args);
 };
 
