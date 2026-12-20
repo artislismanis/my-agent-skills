@@ -24,7 +24,7 @@ Each plugin is a self-contained package that can bundle any combination of:
 - **Agents** — agent definitions with system prompts and tool configurations
 - **MCP Servers** — [Model Context Protocol](https://modelcontextprotocol.io) servers
 
-See [`CLAUDE.md`](CLAUDE.md) for the full plugin package standard and folder structure.
+See [`AGENTS.md`](AGENTS.md) for the full plugin package standard and folder structure.
 
 ## Installation
 
