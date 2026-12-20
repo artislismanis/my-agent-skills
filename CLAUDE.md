@@ -200,13 +200,6 @@ Inside the devcontainer, `--dangerously-skip-permissions` is safe to use due to 
 3. **Container isolation** — process namespace isolated from host
 4. **PreToolUse hook** — blocks writes to `main` branch
 
-## Claude Code Defaults
-
-Project-level defaults in `.claude/settings.json`:
-
-- **Model**: `opusplan` — uses Opus for planning/thinking, Sonnet for execution
-- **Default mode**: `plan` — Claude enters plan mode before making changes
-
 ## Active Technologies
 
 - Dockerfile (container definition), Bash (firewall + setup scripts), YAML (pre-commit config), JSON (devcontainer.json), Markdown (documentation) + Docker/devcontainer spec, nvm, uv, Oh My Zsh, Atuin, pre-commit framework, Claude Code CLI
