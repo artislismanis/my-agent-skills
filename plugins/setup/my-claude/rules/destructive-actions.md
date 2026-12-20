@@ -6,7 +6,7 @@ Ask before: deleting files/branches, force-pushing, `git reset --hard`, dropping
 
 Local reversible edits: just do them. So is landing work I asked for: pushing a branch, opening or updating a PR, writing its description, and posting on GitHub in my name: comments, replies and resolving threads.
 
-One exception to asking before a delete: leftovers that a Claude session or workshop agent made on this machine, another session's included. Remove these without asking:
+One exception to asking first: leftovers that a Claude session or workshop agent made on this machine, another session's included. Stop or remove these without asking:
 
 - stopped Docker containers and their images
 - test servers on localhost
