@@ -91,9 +91,22 @@ if [ "$event" = SessionStart ]; then
 				break
 			fi
 		done
+		if [ -z "$warning" ]; then
+			vale=$(normal "$CLAUDE_PLUGIN_OPTION_VALE")
+			if [ -f "$file" ]; then
+				value=$(LC_ALL=C sed -nE 's/.*"vale"[[:space:]]*:[[:space:]]*"?([[:alnum:]]+).*/\1/p' "$file")
+				vale=$(normal "${value:-$vale}")
+			fi
+			case $vale in
+			true | 1 | yes | on)
+				command -v vale >/dev/null 2>&1 ||
+					warning="say-less: the vale option is on, but Vale is not on this machine, so half the checks are off. Install it once: $setup --vale"
+				;;
+			esac
+		fi
 		[ -n "$warning" ] || exit 0
 	fi
-	printf '{"systemMessage": "%s", "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "%s Offer the install command, which the user approves."}}\n' "$warning" "$warning"
+	printf '{"systemMessage": "%s Or run /say-less:set-up.", "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "%s Tell the user this in your first reply, before anything else, and offer to run /say-less:set-up, which fixes it."}}\n' "$warning" "$warning"
 	exit 0
 fi
 
@@ -114,16 +127,24 @@ blocked=$(mktemp) || {
 	printf 'say-less: the hook could not run, so the call goes ahead.\n' >&2
 	exit 1
 }
+errors=$(mktemp) || {
+	rm -f "$blocked"
+	printf 'say-less: the hook could not run, so the call goes ahead.\n' >&2
+	exit 1
+}
 printf '%s' "$payload" |
-	SAY_LESS_BLOCKED=$blocked uv run $isolated --locked --offline --quiet --script "$(dirname "$0")/$script"
+	SAY_LESS_BLOCKED=$blocked uv run $isolated --locked --offline --quiet --script "$(dirname "$0")/$script" 2>"$errors"
 status=$?
 decided=
 [ -s "$blocked" ] && decided=block
-rm -f "$blocked"
+details=$(cat "$errors")
+rm -f "$blocked" "$errors"
 if [ "$status" -eq 0 ]; then
 	exit 0
 elif [ "$status" -eq 2 ] && [ "$event" = PreToolUse ] && [ "$decided" = block ]; then
+	printf '%s\n' "$details" >&2
 	exit 2
 fi
-printf 'say-less: the hook could not run, so the call goes ahead. Fetch its packages once: %s\n' "$setup" >&2
+# Claude Code shows the first line alone, so the fix goes above the error.
+printf 'say-less is not set up on this machine, or its hook failed, so this went unchecked. Run /say-less:set-up, or: %s\n%s\n' "$setup" "$details" >&2
 exit 1

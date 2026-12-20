@@ -113,6 +113,8 @@ uv run --no-config --python '>=3.12' --locked --offline \
   --no-python-downloads ${CLAUDE_SKILL_DIR}/scripts/check_prose.py <path>
 ```
 
+Where a package is missing, the checks are off. A hook then says `say-less` is not set up. Tell the user at once and offer `/say-less:set-up`.
+
 Where the `vale` setting is on, run Vale too. Give the path from the repo root. Rules set for one file need that path to match:
 
 ```bash

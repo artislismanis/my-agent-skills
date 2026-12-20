@@ -35,6 +35,8 @@ The full rules are in `skills/docs/references/standards.md`.
 /plugin install repo-docs@my-agent-skills
 ```
 
+The checks need [`uv`](https://docs.astral.sh/uv/getting-started/installation/). On the first run `uv` fetches `pyyaml`. It fetches Python 3.12 too where you have none. You run no set-up step.
+
 Claude picks the skill up on its own. Call it directly with `/repo-docs:docs`.
 
 ## Works with
