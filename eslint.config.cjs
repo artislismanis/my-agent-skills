@@ -7,6 +7,10 @@ module.exports = [
   ...tseslint.configs.recommended,
   { languageOptions: { globals: globals.node } },
   {
+    files: ['eslint.config.cjs'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
     files: [
       'plugins/diagramming/excalidraw-diagrams/skills/excalidraw-diagrams/scripts/render.mjs',
     ],
