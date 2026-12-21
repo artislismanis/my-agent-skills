@@ -48,6 +48,7 @@ Hard limits, checked before sending:
 - Name who does the verb. Say "the job writes the row", with the doer in front.
 - Give each name in full. "The feed of exchange rates", not "the feed".
 - A ticket or pull request id carries its title. Write it the first time a reply names the id. Write `#2117`, every rule a row fails. The reader decides from the reply alone, with no second window open.
+- A pipeline, job or run id carries its name and a link. Write "the nightly deploy, `app cd prod`" with its link, never a bare `613`.
 - No word a new starter needs explaining: `predicate`, `invariant`, `semantics`, `orchestrate`, `surface` as a verb, `leverage`, `normalise`, `coalesce`, `deterministic` or `idempotent`. Say what it does instead. Write "upper-case it and strip the spaces" or "treat a blank as false".
 - Every identifier, value and path goes in code braces: `country`, `GB` or `summary.py:178`. Plain words stay plain.
 - Leave out a library or an engine unless the reader acts on it.
