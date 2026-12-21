@@ -566,7 +566,6 @@ class TestAfterWrite:
         assert "uv tool install vale==3.31.0" in report
 
 
-@pytest.mark.skipif(shutil.which("vale") is None, reason="needs vale")
 class TestTerms:
     """The repo list of terms the checks leave alone, with real Vale."""
 
