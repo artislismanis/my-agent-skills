@@ -116,9 +116,12 @@ A repo sets its own values in `.claude/say-less.json`, with the same keys. Where
 {
   "hook_mode": "enforce",
   "vale": true,
-  "exclude": ["docs/legacy/*"]
+  "exclude": ["docs/legacy/*"],
+  "terms": ".claude/say-less-terms.txt"
 }
 ```
+
+The key `terms` is for a repo file alone, with no user setting. It names a file from the repo root. The file holds one word or phrase a line, and blank lines count for nothing. The checks leave those words alone, and the prose skill keeps each one as written. Vale reads each line as a literal word, and matches case as written. A missing file drops the list, and the report says so.
 
 Commit the file. The whole team then gets the same checks in that repo.
 

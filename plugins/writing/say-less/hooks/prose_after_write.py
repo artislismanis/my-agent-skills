@@ -56,7 +56,7 @@ def run(command: list[str], cwd: Path) -> str:
     return done.stdout
 
 
-def vale(path: Path, root: Path) -> str:
+def vale(path: Path, root: Path, terms: list[str] | None = None) -> str:
     """Run Vale on the file, or say why it could not run.
 
     Returns:
@@ -69,7 +69,7 @@ def vale(path: Path, root: Path) -> str:
     # The version check runs beside the lint, so it adds no wait.
     with ThreadPoolExecutor() as pool:
         release = pool.submit(run, [binary, "--version"], root)
-        lines = lint(binary, path, root)
+        lines = lint(binary, path, root, terms)
         found = re.search(r"\d+\.\d+\.\d+", release.result())
     if isinstance(lines, str):
         return lines
@@ -82,8 +82,69 @@ def vale(path: Path, root: Path) -> str:
     return "\n".join(lines)
 
 
-def lint(binary: str, path: Path, root: Path) -> list[str] | str:
+def terms_config(terms: list[str], folder: Path) -> Path:
+    """Write a Vale config that reads the terms beside the `SayLess` words.
+
+    Vale finds a vocabulary only under its styles folder, and the plugin folder
+    is shared. So the folder holds links to the plugin styles and one new list.
+    Vale reads each line of a list as a regex, so each term is escaped.
+
+    Returns:
+        The path of the config.
+
+    Raises:
+        ValueError: The Vale config names no vocabulary to add to.
+
+    """
+    styles = folder / "styles"
+    vocabularies = styles / "config/vocabularies"
+    vocabularies.mkdir(parents=True)
+    for entry in (VALE_CONFIG.parent / "styles").iterdir():
+        if entry.name != "config":
+            (styles / entry.name).symlink_to(entry)
+    for entry in (VALE_CONFIG.parent / "styles/config/vocabularies").iterdir():
+        (vocabularies / entry.name).symlink_to(entry)
+    (vocabularies / "RepoTerms").mkdir()
+    (vocabularies / "RepoTerms/accept.txt").write_text(
+        "".join(re.escape(term) + "\n" for term in terms), encoding="utf-8"
+    )
+    text = VALE_CONFIG.read_text(encoding="utf-8")
+    if "Vocab = SayLess\n" not in text:
+        raise ValueError("the Vale config names no vocabulary")
+    config = folder / ".vale.ini"
+    config.write_text(
+        text.replace("Vocab = SayLess\n", "Vocab = SayLess, RepoTerms\n").replace(
+            "StylesPath = styles\n", f"StylesPath = {styles}\n", 1
+        ),
+        encoding="utf-8",
+    )
+    return config
+
+
+def lint(
+    binary: str, path: Path, root: Path, terms: list[str] | None = None
+) -> list[str] | str:
     """Run Vale on the file.
+
+    Returns:
+        Up to twelve lines of findings, or the reason Vale did not run.
+
+    """
+    with tempfile.TemporaryDirectory() as folder:
+        config, note = VALE_CONFIG, ""
+        if terms:
+            try:
+                config = terms_config(terms, Path(folder))
+            except (OSError, ValueError) as error:
+                note = f"say-less: the terms list did not load into Vale, so it is dropped: {error}"
+        lines = _lint(binary, path, root, config)
+    if isinstance(lines, list) and note:
+        lines.append(note)
+    return lines
+
+
+def _lint(binary: str, path: Path, root: Path, config: Path) -> list[str] | str:
+    """Run Vale with one config.
 
     Returns:
         Up to twelve lines of findings, or the reason Vale did not run.
@@ -93,7 +154,7 @@ def lint(binary: str, path: Path, root: Path) -> list[str] | str:
         done = subprocess.run(
             [
                 binary,
-                f"--config={VALE_CONFIG}",
+                f"--config={config}",
                 f"--filter={VALE_FILTER}",
                 "--output=line",
                 str(path),
@@ -117,7 +178,7 @@ def lint(binary: str, path: Path, root: Path) -> list[str] | str:
     return done.stdout.splitlines()[:12]
 
 
-def checker(check_prose, path: Path, root: Path) -> str:
+def checker(check_prose, path: Path, root: Path, terms: list[str] | None = None) -> str:
     """Run the word-list checker on the file.
 
     Returns:
@@ -125,7 +186,9 @@ def checker(check_prose, path: Path, root: Path) -> str:
 
     """
     try:
-        hits = check_prose.check_file(root / path, check_prose.load_patterns())
+        hits = check_prose.check_file(
+            root / path, check_prose.load_patterns(), tuple(terms or ())
+        )
     # Any fault, such as a RecursionError from ast on deep nesting, would drop
     # the report from Vale beside it.
     except Exception:
@@ -145,9 +208,10 @@ def check_message(message: str, root: Path, settings: dict) -> str:
         path = Path(folder) / "message.md"
         path.write_text(message + "\n", encoding="utf-8")
         check_prose = prose_settings.load_checker()
-        reports = [checker(check_prose, path, root)]
+        terms, warning = prose_settings.load_terms(root, settings)
+        reports = [warning, checker(check_prose, path, root, terms)]
         if settings["vale"]:
-            reports.append(vale(path, root))
+            reports.append(vale(path, root, terms))
         report = "\n".join(part for part in reports if part.strip())
         return report.replace(str(path), "message")
 
@@ -211,8 +275,9 @@ def main() -> int:
     # The checker always runs. Vale adds its own rules on top where it is on,
     # and neither waits for the other.
     check_prose = prose_settings.load_checker()
+    terms, warning = prose_settings.load_terms(root, settings)
     with ThreadPoolExecutor() as pool:
-        jobs = [pool.submit(checker, check_prose, path, root)]
+        jobs = [pool.submit(checker, check_prose, path, root, terms)]
         # The Vale config holds rules for Markdown alone. A reference lists the
         # banned strings, so Vale would flag every entry.
         if (
@@ -220,8 +285,8 @@ def main() -> int:
             and path.suffix == ".md"
             and not check_prose.catalogues(root / path)
         ):
-            jobs.append(pool.submit(vale, path, root))
-        reports = [job.result() for job in jobs]
+            jobs.append(pool.submit(vale, path, root, terms))
+        reports = [warning, *(job.result() for job in jobs)]
     report = "\n".join(part for part in reports if part.strip())
     if not report:
         return 0

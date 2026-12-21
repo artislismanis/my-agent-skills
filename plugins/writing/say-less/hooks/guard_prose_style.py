@@ -155,11 +155,11 @@ def main() -> int:
         print(BLOCKED, file=sys.stderr)
         return prose_settings.block()
     if tool == "Bash":
-        return check_message(tool_input.get("command", ""), payload, root)
+        return check_message(tool_input.get("command", ""), payload, root, settings)
     return 0
 
 
-def check_message(command: str, payload: dict, root: Path) -> int:
+def check_message(command: str, payload: dict, root: Path, settings: dict) -> int:
     """Block a commit message or a PR or issue body that fails the checker.
 
     Returns:
@@ -173,7 +173,11 @@ def check_message(command: str, payload: dict, root: Path) -> int:
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "message.md"
         path.write_text(message + "\n", encoding="utf-8")
-        hits = check_prose.check_file(path, check_prose.load_patterns()) or []
+        terms, _ = prose_settings.load_terms(root, settings)
+        hits = (
+            check_prose.check_file(path, check_prose.load_patterns(), tuple(terms))
+            or []
+        )
         cut = sorted(hit for hit in hits if not hit[3])
         lines = [check_prose.format_hit("message", hit) for hit in cut[:8]]
     if not lines:
