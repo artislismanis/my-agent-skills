@@ -34,6 +34,7 @@ Hard limits:
 - Give each name in full. "The feed of exchange rates", not "the feed".
 - No word a new starter needs explaining: `predicate`, `invariant`, `semantics`, `orchestrate`, `surface` as a verb, `leverage`, `normalise`, `coalesce`, `deterministic` or `idempotent`. Say what it does instead. Write "upper-case it and strip the spaces" or "treat a blank as false".
 - Every identifier, value and path goes in code braces: `country`, `GB` or `summary.py:178`. Plain words stay plain.
+- Keep each word the repo lists in its terms file as written. Never swap it for a plainer one.
 - Leave out a library or an engine unless the reader acts on it.
 - Shorten by rewriting, never by generalising. Keep the exact name, number and path. Cut the filler words instead.
 

@@ -736,9 +736,11 @@ def ours(path: Path) -> bool:
 
 
 def check_file(
-    path: Path, patterns: list[Pattern]
+    path: Path, patterns: list[Pattern], terms: tuple[str, ...] = ()
 ) -> list[tuple[int, str, str, bool]] | None:
     """Check one file, a Python file for its strings and comments alone.
+
+    A hit on a phrase in `terms` is dropped.
 
     Returns:
         The hits, or None for a file that catalogues the banned strings.
@@ -751,7 +753,8 @@ def check_file(
         text = python_prose(text)
     if ours(path):
         text = drop_skipped_sections(text)
-    return check(text, patterns)
+    listed = {term.casefold() for term in terms}
+    return [hit for hit in check(text, patterns) if hit[2].casefold() not in listed]
 
 
 def format_hit(name: str, hit: tuple[int, str, str, bool]) -> str:

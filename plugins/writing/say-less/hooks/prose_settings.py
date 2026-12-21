@@ -11,7 +11,7 @@ import os
 import sys
 from pathlib import Path
 
-DEFAULTS = {"vale": False, "hook_mode": "advise", "exclude": []}
+DEFAULTS = {"vale": False, "hook_mode": "advise", "exclude": [], "terms": ""}
 MODES = ("off", "advise", "enforce")
 PROJECT_FILE = Path(".claude/say-less.json")
 CHECKER = Path(__file__).resolve().parent.parent / "skills/prose/scripts/check_prose.py"
@@ -80,7 +80,28 @@ def load(root: Path) -> dict:
                 settings[key] = value
     settings["vale"] = _flag(settings["vale"])
     settings["exclude"] = _globs(settings["exclude"])
+    settings["terms"] = str(settings["terms"]).strip()
     return settings
+
+
+def load_terms(root: Path, settings: dict) -> tuple[list[str], str]:
+    """Read the repo list of terms the checks leave alone.
+
+    Returns:
+        The terms, one per line of the file, and a warning where the file did
+        not load. A warning comes with an empty list.
+
+    """
+    if not settings["terms"]:
+        return [], ""
+    try:
+        text = (root / settings["terms"]).read_text(encoding="utf-8-sig")
+    except (OSError, ValueError) as error:
+        return (
+            [],
+            f"say-less: the terms file `{settings['terms']}` did not load, so the list is dropped: {error}",
+        )
+    return [line.strip() for line in text.splitlines() if line.strip()], ""
 
 
 def relative(path: Path, root: Path) -> Path:

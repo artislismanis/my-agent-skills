@@ -566,6 +566,63 @@ class TestAfterWrite:
         assert "uv tool install vale==3.31.0" in report
 
 
+class TestTerms:
+    """The repo list of terms the checks leave alone, with real Vale."""
+
+    PAGE = "The steps live in a TOML file.\n"
+
+    @staticmethod
+    def report(project, text, terms=None, lines=None):
+        """Write a page, set the `terms` key and report on the page.
+
+        Returns:
+            The report, or empty where the hook stays quiet.
+
+        """
+        page = project / "page.md"
+        page.write_text(text)
+        if terms is not None:
+            set_project(project, terms=terms)
+        if lines is not None:
+            (project / terms).write_text(lines)
+        payload = {"tool_input": {"file_path": str(page)}}
+        out = run("prose_after_write.py", payload, project, vale="true").stdout
+        return (
+            json.loads(out)["hookSpecificOutput"]["additionalContext"]
+            if out.strip()
+            else ""
+        )
+
+    def test_reports_the_term_without_a_list(self, project):
+        """A repo with no `terms` key gets the report as before."""
+        assert "Google.Acronyms" in self.report(project, self.PAGE)
+
+    def test_leaves_a_listed_term_alone(self, project):
+        """A listed word passes Vale."""
+        report = self.report(project, self.PAGE, "terms.txt", "TOML\n\n")
+        assert "Google.Acronyms" not in report
+        assert "did not load" not in report
+
+    def test_reads_each_line_as_a_literal(self, project):
+        """A line holding `C++` leaves Vale running, and a phrase clears too."""
+        report = self.report(project, self.PAGE, "terms.txt", "C++\nrelease train\n")
+        assert "Vale failed" not in report
+        assert "Google.Acronyms" in report
+
+    def test_drops_a_missing_file_and_says_so(self, project):
+        """A missing terms file leaves Vale running without the list."""
+        report = self.report(project, self.PAGE, "terms.txt")
+        assert "terms file `terms.txt` did not load" in report
+        assert "Google.Acronyms" in report
+
+    def test_the_checker_skips_a_listed_term(self, project):
+        """A listed word drops from the checker report as well."""
+        text = "The team will leverage it.\n"
+        assert "Long word: leverage" in self.report(project, text)
+        listed = self.report(project, text, "terms.txt", "leverage\n")
+        assert "Long word: leverage" not in listed
+
+
 # The gate runs on these tools alone in the tests that empty `PATH`.
 GATE_TOOLS = ("sh", "grep", "sed", "head", "tr", "cat", "dirname", "wc", "mktemp", "rm")
 
