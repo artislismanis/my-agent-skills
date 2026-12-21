@@ -67,21 +67,30 @@ def skill_loaded(transcript: Path) -> bool:
     content. A live transcript can end mid-line, so a bad line is skipped. A
     long session writes megabytes, so a line without the name or the id of a
     pending call goes unparsed. A Skill call counts once its result lands
-    without error: a denied or failed call loaded nothing.
+    without error: a denied or failed call loaded nothing. A Skill call with no
+    result and no user entry after it counts too, as the hook runs before the
+    result of a load sent in the same message as the gated call.
 
     Returns:
         True once the skill has loaded.
 
     """
     pending: set[str] = set()
+    open_call = False
     with transcript.open(encoding="utf-8", errors="replace") as lines:
         for line in lines:
-            if "prose" not in line and not any(i in line for i in pending):
+            if (
+                not open_call
+                and "prose" not in line
+                and not any(i in line for i in pending)
+            ):
                 continue
             try:
                 entry = json.loads(line)
             except ValueError:
                 continue
+            if entry.get("type") == "user":
+                open_call = False
             content = (entry.get("message") or {}).get("content")
             if isinstance(content, str):
                 content = [{"type": "text", "text": content}]
@@ -105,13 +114,14 @@ def skill_loaded(transcript: Path) -> bool:
                     and block.get("id")
                 ):
                     pending.add(block["id"])
+                    open_call = True
                 elif (
                     block.get("type") == "tool_result"
                     and block.get("tool_use_id") in pending
                     and not block.get("is_error")
                 ):
                     return True
-    return False
+    return open_call
 
 
 def main() -> int:
