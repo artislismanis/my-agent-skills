@@ -32,6 +32,7 @@ Hard limits:
 - A thing does not do a person's verb. Show, name and cover belong to a person and never to a report. Say "the figures in the legacy report". Holding and carrying are fine for a thing, and so are saying and deciding.
 - Name who does the verb. Say "the job writes the row", with the doer in front.
 - Give each name in full. "The feed of exchange rates", not "the feed".
+- An id carries its name the first time the text gives it. A ticket or pull request takes its title. A pipeline, job or run takes its name and a link. A bare id sends the reader off to look it up.
 - No word a new starter needs explaining: `predicate`, `invariant`, `semantics`, `orchestrate`, `surface` as a verb, `leverage`, `normalise`, `coalesce`, `deterministic` or `idempotent`. Say what it does instead. Write "upper-case it and strip the spaces" or "treat a blank as false".
 - Every identifier, value and path goes in code braces: `country`, `GB` or `summary.py:178`. Plain words stay plain.
 - Keep each word the repo lists in its terms file as written. Never swap it for a plainer one.
