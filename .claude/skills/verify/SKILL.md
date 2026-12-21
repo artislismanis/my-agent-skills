@@ -1,0 +1,67 @@
+---
+name: verify
+description: Try a changed plugin for real before you commit. Use when a
+  change touches anything under `plugins/` or `.claude-plugin/`, and before
+  you say the work is done.
+---
+
+# Verify a plugin change
+
+This repo ships plugins and no app. A plugin fails in two ways: it does not load, or a hook breaks a session. These steps aim at both. They run from a fresh clone, with no screen and no model cost.
+
+## 1. Find what changed
+
+```bash
+git diff --name-only main... && git status --short
+```
+
+Each folder under `plugins/<topic>/<name>` in the list is a changed plugin. A change to `.claude-plugin/marketplace.json` changes the repo root.
+
+## 2. Check that each one loads
+
+```bash
+claude plugin validate plugins/<topic>/<name>
+claude plugin validate .
+```
+
+Exit `0` means it loads. Read the warnings too. Run the same command on `main` in a scratch copy. A warning that is only on your branch is yours to fix. `my-claude/hooks/hooks.json` has an old warning about an unquoted `${CLAUDE_PLUGIN_ROOT}`. Leave it alone.
+
+## 3. Run the tests, if the plugin has them
+
+Only `say-less` has tests. Run them when a file under `plugins/writing/say-less` changed:
+
+```bash
+cd plugins/writing/say-less
+uv run --no-project --with pytest --with markdown-it-py==4.2.0 \
+  pytest hooks/tests skills/prose/tests vale/tests
+bash vale/tests/commas_cases.sh
+bash vale/tests/negation_cases.sh
+uvx ruff@0.16.0 check --config .ruff.toml .
+```
+
+The first run needs the network to fetch the packages. Without it, say the tests did not run.
+
+## 4. Run one case that must fail
+
+Break a copy of a changed plugin, never the committed files. The check must say no:
+
+```bash
+D=$(mktemp -d) && cp -r plugins/<topic>/<name> "$D/p"
+echo '{bad' > "$D/p/.claude-plugin/plugin.json"
+claude plugin validate "$D/p"; echo "exit $?"
+rm -r "$D"
+```
+
+Expect `Validation failed` and `exit 1`. If it passes, the check proves nothing. Stop and say so.
+
+## 5. Say what you did not prove
+
+These steps prove that a plugin loads and that `say-less` logic holds. They do not prove that a skill gives good answers or that a hook behaves in a live session. Plugins other than `say-less` have no tests, so validation is their only check.
+
+Hand these to the person:
+
+- a skill that changed in what it tells Claude to do
+- a hook that changed
+- any check that needs `claude plugin eval` or a live session, as they cost model usage
+
+State each step as `pass`, `fail` or `not run`, with the command.
