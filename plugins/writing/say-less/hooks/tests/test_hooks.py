@@ -50,6 +50,17 @@ CHAT = {
 }
 
 
+BASH_CALL = {
+    "type": "assistant",
+    "message": {
+        "role": "assistant",
+        "content": [
+            {"type": "tool_use", "id": "t2", "name": "Bash", "input": {"command": "git status"}}
+        ],
+    },
+}
+
+
 def slash(name: str) -> dict:
     """Build a transcript entry for one slash command the user typed.
 
@@ -171,7 +182,10 @@ class TestGuard:
             ([LOAD, LOADED], "", 0),
             ([skill_call("prose"), LOADED], "", 0),
             ([LOAD, LOADED], '{"type":"assistant","message":{"role":"assis', 0),
-            ([LOAD], "", 2),
+            ([LOAD], "", 0),
+            ([LOAD, CHAT], "", 2),
+            ([LOAD, BASH_CALL], "", 0),
+            ([skill_call("jira-workflow")], "", 2),
             ([LOAD, result(error=True)], "", 2),
             ([SLASH], "", 0),
             ([SLASH_BLOCKS], "", 0),
