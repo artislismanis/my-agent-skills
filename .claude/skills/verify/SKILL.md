@@ -12,7 +12,7 @@ This repo ships plugins and no app. A plugin fails in two ways: it does not load
 ## 1. Find what changed
 
 ```bash
-git diff --name-only main... && git status --short
+git fetch origin main && git diff --name-only origin/main... && git status --short
 ```
 
 Each folder under `plugins/<topic>/<name>` in the list is a changed plugin. A change to `.claude-plugin/marketplace.json` changes the repo root.
@@ -24,7 +24,7 @@ claude plugin validate plugins/<topic>/<name>
 claude plugin validate .
 ```
 
-Exit `0` means it loads. Read the warnings too. Run the same command on `main` in a scratch copy. A warning that is only on your branch is yours to fix. `my-claude/hooks/hooks.json` has an old warning about an unquoted `${CLAUDE_PLUGIN_ROOT}`. Leave it alone.
+Exit `0` means it loads. Read the warnings too. Run the same command on `origin/main` in a scratch copy, made with `git worktree add "$(mktemp -d)" origin/main`. A warning that is only on your branch is yours to fix. `my-claude/hooks/hooks.json` has an old warning about an unquoted `${CLAUDE_PLUGIN_ROOT}`. Leave it alone.
 
 ## 3. Run the tests, if the plugin has them
 
