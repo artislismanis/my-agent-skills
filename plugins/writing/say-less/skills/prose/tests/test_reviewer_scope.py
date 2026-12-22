@@ -16,7 +16,8 @@ def _read(name: str) -> str:
 
 def _scope() -> tuple[str, str]:
     section = _read("skills/prose/SKILL.md").split("### What goes to the reviewer")[1]
-    return tuple(section.split("\n## ")[0].split("Never send"))
+    skipped, sent = section.split("\n## ")[0].split("From any other path")
+    return sent, skipped
 
 
 def test_skill_names_what_goes_to_the_reviewer():
@@ -29,6 +30,13 @@ def test_skill_names_what_skips_the_reviewer():
     """The skill names each place it skips."""
     _, skipped = _scope()
     assert [path for path in SKIPPED if path.lower() not in skipped.lower()] == []
+
+
+def test_skill_checks_the_path_before_the_kind():
+    """A PR draft in a skipped folder stays out."""
+    _, skipped = _scope()
+    assert "check the path of the file first" in skipped
+    assert "a draft of a PR description too" in skipped
 
 
 @pytest.mark.parametrize(

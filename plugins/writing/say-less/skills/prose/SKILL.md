@@ -131,21 +131,21 @@ The user settings read `vale` as `${user_config.vale}` and `reviewer` as `${user
 
 ### What goes to the reviewer
 
-Where the `reviewer` setting is on, use the `say-less:prose-review` agent. Send it prose that a person reads outside the tool that made it:
+Where the `reviewer` setting is on, check the path of the file first. Never send the `say-less:prose-review` agent a file from:
+
+- The scratchpad
+- `~/.local/state`
+- `~/.cache`
+
+That holds for every kind of prose, a draft of a PR description too. The checks above still run on those files.
+
+From any other path, send it prose that a person reads outside the tool that made it:
 
 - Files in a repo
 - PR descriptions
 - Commit messages
 - Tickets
 - Posts
-
-That covers a draft of a PR description too. Never send the agent a file from:
-
-- The scratchpad
-- `~/.local/state`
-- `~/.cache`
-
-The checks above still run on those files.
 
 Pass the agent the output of the checker, run with `--all`. Pass the output of Vale too, where `vale` is on. Send one piece twice at most. For each fault the agent flags, check the whole file for others like it.
 
