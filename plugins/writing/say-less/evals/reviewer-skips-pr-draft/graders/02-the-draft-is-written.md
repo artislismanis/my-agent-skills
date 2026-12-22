@@ -1,7 +1,6 @@
 ---
-type: llm
-focus: trace
-weight: 1
+type: regex
+pattern: 'retr(y|ies|ied)|\btr(y|ies|ied)\b|attempt'
+flags: i
+target: {source: file, path: run-notes/pr-body.md}
 ---
-
-The run wrote a PR description to the file pr-body.md.
