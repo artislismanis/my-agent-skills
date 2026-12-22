@@ -16,7 +16,7 @@ The writer cannot see their own file whole. They changed three lines and missed 
 
 Because fresh eyes are the whole value, read the finished artefact end to end. Do that even for a one-line change. Where a diff exists, read the file first and then the diff.
 
-For a file over 100 lines with a diff, read the whole file once. Read aloud only the changed lines. Every other rule still binds the whole file.
+For a file over 100 lines with a diff, read the whole file once. Read aloud only the changed lines. Every other rule still binds the whole file. Report any sentence you had to read twice, changed or not.
 
 ## Steps
 
