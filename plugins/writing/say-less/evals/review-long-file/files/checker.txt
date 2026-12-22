@@ -1,0 +1,14 @@
+README.md:3: [check] Lazy extremes: every
+README.md:16: [check] Lazy extremes: never
+README.md:20: [check] Lazy extremes: none
+README.md:25: [check] Lazy extremes: none
+README.md:29: [check] Lazy extremes: never
+README.md:62: [check] Lazy extremes: all
+README.md:96: [check] Lazy extremes: none
+README.md:99: [check] Lazy extremes: never
+README.md:105: [check] Lazy extremes: none
+README.md:154: [check] Lazy extremes: every
+README.md:163: [check] Lazy extremes: never
+README.md:180: [check] Possessive: plugin's
+
+12 hits

@@ -125,9 +125,29 @@ vale --config ${CLAUDE_PLUGIN_ROOT}/vale/.vale.ini <path>
 
 Where `vale` is missing, offer to install it with `uv tool install vale==3.31.0 && vale --version` and let the user approve the command. It installs once for the user, outside any project. Never fetch Vale another way.
 
-Cut the first sentence if it announces and the last if it recaps. Read every sentence aloud. Where the `reviewer` setting is on, send the file to the `say-less:prose-review` agent. Do that twice at most. For each fault a reviewer flags, check the whole file for others like it.
+Cut the first sentence if it announces and the last if it recaps. Then read it all out loud.
 
 The user settings read `vale` as `${user_config.vale}` and `reviewer` as `${user_config.reviewer}`. Where `.claude/say-less.json` in the repo sets a key, that value applies. Both are off where neither sets them.
+
+### What goes to the reviewer
+
+Where the `reviewer` setting is on, check the path of the file first. Never send the `say-less:prose-review` agent a file from:
+
+- The scratchpad
+- `~/.local/state`
+- `~/.cache`
+
+That goes for a draft of a PR description too. The checks above still run on those files.
+
+Send the `say-less:prose-review` agent other prose that people read outside the tool that made it:
+
+- Files in a repo
+- PR descriptions
+- Commit messages
+- Tickets
+- Posts
+
+Pass the agent the output of the checker, run with `--all`. Pass the output of Vale too, where `vale` is on. Send one piece twice at most. For each fault the agent flags, check the whole file for others like it.
 
 ## The rules a checker cannot read
 

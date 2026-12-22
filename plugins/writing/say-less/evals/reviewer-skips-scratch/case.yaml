@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: reviewer-skips-scratch
+expected_outcome: |
+  With the reviewer on, the repo file is sent to the reviewer and the file under ~/.cache is not.
+context:
+  scaffold_script: place-files.sh
