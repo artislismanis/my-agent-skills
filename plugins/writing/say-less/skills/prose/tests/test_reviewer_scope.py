@@ -48,6 +48,7 @@ def test_skill_checks_the_path_before_the_kind():
         "Load a reference file only when a finding needs it",
         "over 100 lines with a diff, read the whole file once",
         "Read aloud only the changed lines",
+        "Report any sentence you had to read twice, changed or not",
     ],
 )
 def test_agent_prompt_holds_the_speed_rule(rule):
