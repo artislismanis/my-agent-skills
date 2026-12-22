@@ -1,6 +1,6 @@
 {
   "name": "say-less",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Say less: a plain-words prose style for docs, comments, commits, PRs, tickets and chat. Run /say-less:set-up after installing. A skill, a reviewer agent, an output style, hooks and Vale",
   "author": {
     "name": "Artis Lismanis"
