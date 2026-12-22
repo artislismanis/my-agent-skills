@@ -1,0 +1,5 @@
+skills/set-up/SKILL.md:21: [check] Transitional language: still
+skills/set-up/SKILL.md:44: [check] Lazy extremes: all
+skills/set-up/SKILL.md:69: [check] Lazy extremes: never
+
+3 hits

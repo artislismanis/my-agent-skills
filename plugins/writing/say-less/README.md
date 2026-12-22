@@ -8,7 +8,7 @@ A prose style for every word you and your agents write. That covers docs, commen
 | --- | --- | --- |
 | Skill | `say-less:prose` | The rules. Claude loads it before it writes prose |
 | Skill | `say-less:set-up` | Gets a machine ready, changes the options and checks the hooks |
-| Agent | `say-less:prose-review` | Reads prose meant for people with fresh eyes and reports faults |
+| Agent | `say-less:prose-review` | Reads prose with fresh eyes before people do, and reports faults |
 | Output style | `say-less:say-less` | Puts the rules on chat replies. Pick it with `/output-style` |
 | Hooks | `hooks/hooks.json` | Check each file after a write, and block where you ask for it |
 | Vale | `vale/.vale.ini` | A stricter lint, with the styles vendored here |
@@ -104,7 +104,7 @@ Run `/say-less:set-up` to change these, or `/plugin configure say-less@my-agent-
 
   A command that names none of these goes ahead, such as `python -c` writing a text file.
 - `vale` adds Vale to the check on Markdown and on messages. `check_prose.py` runs either way. It reads Python files too: their comments, and strings that hold a space. Vale skips its SayLess word lists, since the script reports those words.
-- `reviewer` has Claude send `prose-review` what people read: repo files, PR text, commit messages, tickets and posts. Files in the scratchpad, `~/.local/state` and `~/.cache` skip it.
+- `reviewer` has Claude use `prose-review` on repo files, PR text, commit messages, tickets and posts. Claude never sends it files in the scratchpad, `~/.local/state` or `~/.cache`.
 
 The key reads `hook_mode` because `claude plugin validate` rejects a user setting named `hooks`.
 
@@ -147,6 +147,12 @@ uv run --no-project --with pytest --with markdown-it-py==4.2.0 \
 bash vale/tests/commas_cases.sh
 bash vale/tests/negation_cases.sh
 uvx ruff@0.16.0 check --config .ruff.toml .
+```
+
+The reviewer has its own eval cases. They cost model usage, so run them by hand:
+
+```bash
+claude plugin eval . --case 'review*' --scaffold --allow-tools Write Edit Bash Read
 ```
 
 ## Change the rules
