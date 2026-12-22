@@ -30,7 +30,7 @@ Where the user came to change an option, ask about that one. Give its value from
 | --- | --- | --- |
 | `hook_mode` | `advise` reports faults. `enforce` blocks too. `off` runs no hook | `advise` |
 | `vale` | `true` adds a stricter lint, and installs Vale | `false` |
-| `reviewer` | `true` sends each finished file to a second agent, which costs tokens | `false` |
+| `reviewer` | `true` sends repo files, PR text, commits, tickets and posts to a second agent, which costs tokens. Files in the scratchpad, `~/.local/state` and `~/.cache` skip it | `false` |
 
 Save the answers. An option left out keeps its value:
 

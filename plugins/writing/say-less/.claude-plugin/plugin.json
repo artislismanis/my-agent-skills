@@ -1,6 +1,6 @@
 {
   "name": "say-less",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Say less: a plain-words prose style for docs, comments, commits, PRs, tickets and chat. Run /say-less:set-up after installing. A skill, a reviewer agent, an output style, hooks and Vale",
   "author": {
     "name": "Artis Lismanis"
@@ -22,7 +22,7 @@
     "reviewer": {
       "type": "boolean",
       "title": "Run the prose reviewer",
-      "description": "Send a finished document to the prose-review agent before it goes out.",
+      "description": "Send repo files, PR text, commit messages, tickets and posts to the prose-review agent. Files in the scratchpad, ~/.local/state and ~/.cache skip it.",
       "default": false
     },
     "exclude": {
