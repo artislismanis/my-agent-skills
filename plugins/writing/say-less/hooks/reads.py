@@ -25,7 +25,10 @@ TOKEN = re.compile(
     re.VERBOSE,
 )
 # The shell turns `{-o,x}` into two words, and `-{n..o}` into `-n -o`.
-BRACES = re.compile(r"\{\S*,\S*\}|\{[^\s{}]*(?:(?<!\d)\.\.|\.\.(?!-?\d))[^\s{}]*\}")
+# `\0` stands for quoted, escaped or `${x}` text, which can hide the dots.
+BRACES = re.compile(
+    r"\{\S*,\S*\}|\{[^\s{}]*(?:[\0$]|(?<!\d)\.\.|\.\.(?!-?\d))[^\s{}]*\}"
+)
 ASSIGNMENT = re.compile(r"[A-Za-z_]\w*\+?=")
 # A prefix such as `GIT_EXTERNAL_DIFF=x git diff` runs `x`.
 HARMLESS_PREFIX = ("LC_ALL=", "LANG=")
@@ -95,11 +98,11 @@ def _commands(line: str, *, unescape: bool) -> list[list[str]] | None:
         if kind in {"single", "double", "plain"}:
             text = found[kind]
             if kind == "plain":
-                bare += re.sub(r"\\.|\$\{\w+\}", "_", text)
+                bare += re.sub(r"\\.|\$\{\w+\}", "\0", text)
                 if unescape:
                     text = re.sub(r"\\(.)", r"\1", text)
             else:
-                bare += "_"
+                bare += "\0"
             word = (word or "") + text
         elif kind != "glue":
             bare += " "

@@ -368,6 +368,7 @@ class TestGuard:
             "for i in {1..3}; do cat a.md; done",
             "echo ${a},${b} a.md",
             "git diff HEAD@{1}..HEAD@{2} -- a.md",
+            'gh api repos/{owner}/{repo}/pulls/"$n" -q a.md',
         ],
     )
     def test_passes_a_read(self, project, tmp_path, command):
@@ -456,6 +457,16 @@ class TestGuard:
             "sort -{'n'..'o'} b.md a.md",
             "sort -{0..o} b.md a.md",
             "sort -{-..0} b.md a.md",
+            "sort -{n'..'o} b.md a.md",
+            'sort -{n".."o} b.md a.md',
+            "sort -{n.\\.o} b.md a.md",
+            "sort -{n.'.'o} b.md a.md",
+            "git diff --no-index -{-'..'-}output=b.md a.md e.md",
+            "find d.md -{d'..'d}elete",
+            "sort -{n.$q.o} b.md a.md",
+            "sort -{n.${q}.o} b.md a.md",
+            'sort -{n."$q".o} b.md a.md',
+            "sort -{n.''.o} b.md a.md",
             "A\\=x/run.py",
         ],
     )
