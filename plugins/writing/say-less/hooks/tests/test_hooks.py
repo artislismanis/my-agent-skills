@@ -381,6 +381,8 @@ class TestGuard:
             "gh api repos/o/r/issues -f title=x",
             "gh api repos/o/r/issues -XPOST",
             "gh pr comment 1 -b x",
+            "gh issue create --title x --body y",
+            "gh issue comment 1 -b x",
             "make docs.md",
             "cat 'a.md",
             "git",
