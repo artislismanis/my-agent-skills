@@ -14,7 +14,8 @@ TOKEN = re.compile(
     |(?P<glue>\\\n)
     |(?P<quiet>(?:\d*|&)>>?[ \t]*/dev/null(?![^\s;&|])|\d*>&\d(?![^\s;&|]))
     |(?P<input><(?![<>(&])[ \t]*
-        (?:'[^']*'|"[^"\\$`]*"|(?:\$\{\w+\}|\$\w|[^\s'"\\$`;&|<>()])+)
+        (?:'[^']*'|"(?:\\.|\$(?![(\[])|[^"\\$`])*"
+        |\\[^\n]|\$\{\w+\}|\$\w|[^\s'"\\$`;&|<>()])+
         (?![^\s;&|<>]))
     |(?P<join>&&|\|\||[;|\n])
     |'(?P<single>[^']*)'
@@ -36,7 +37,8 @@ PLAIN_READS = re.compile(
 ADDRESS = r"(?:\d+|\$|/(?:\\.|[^/\\])*/)"
 PRINT = rf"(?:{ADDRESS}(?:,(?:{ADDRESS}|\+\d+))?)?p"
 SED_SCRIPT = re.compile(rf"{PRINT}(?:[ \t]*;[ \t]*{PRINT})*[ \t]*;?")
-SED_FLAGS = re.compile(r"-[nErs]+")
+SED_FLAGS = re.compile(r"-[nErs]*")
+SED_EXPRESSION = re.compile(r"-[nErs]*e")
 # A flag missing here lets a write through.
 WRITING_FLAGS = {
     "find": re.compile(r"-(?:exec|ok|delete|fprint|fls)"),
@@ -116,24 +118,39 @@ def _git_reads(args: list[str]) -> bool:
     )
 
 
+def _past_repo(args: list[str]) -> list[str]:
+    while args and args[0].startswith(("-R", "--repo")):
+        args = args[2 if args[0] in {"-R", "--repo"} else 1 :]
+    return args
+
+
 def _gh_reads(args: list[str]) -> bool:
-    while args[:1] in (["-R"], ["--repo"]):
-        args = args[2:]
+    args = _past_repo(args)
     if args[:1] == ["api"]:
         flags = (arg.partition("=")[0] for arg in args if arg.startswith("-"))
         return all(map(GH_API_FLAGS.fullmatch, flags))
-    return len(args) > 1 and args[1] in GH_READS.get(args[0], ())
+    group, rest = args[:1], _past_repo(args[1:])
+    return bool(group and rest) and rest[0] in GH_READS.get(group[0], ())
 
 
 def _sed_reads(args: list[str]) -> bool:
     # GNU sed takes a flag after the file names, so every argument counts.
-    flags = {arg for arg in args if arg.startswith("-")}
-    scripts = [arg for arg in args if not arg.startswith("-")]
+    flags, scripts, words = [], [], []
+    rest = iter(args)
+    for arg in rest:
+        if SED_EXPRESSION.fullmatch(arg):
+            flags.append(arg[:-1])
+            scripts.append(next(rest, ""))
+        elif arg.startswith("-"):
+            flags.append(arg)
+        else:
+            words.append(arg)
+    scripts = scripts or words[:1]
     return (
         all(map(SED_FLAGS.fullmatch, flags))
         and any("n" in flag for flag in flags)
         and bool(scripts)
-        and SED_SCRIPT.fullmatch(scripts[0]) is not None
+        and all(map(SED_SCRIPT.fullmatch, scripts))
     )
 
 
