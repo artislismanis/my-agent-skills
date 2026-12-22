@@ -139,7 +139,7 @@ Where the `reviewer` setting is on, use the `say-less:prose-review` agent. Send 
 - Tickets
 - Posts
 
-A draft of a PR description is skipped there too. Never send the agent a file from:
+That covers a draft of a PR description too. Never send the agent a file from:
 
 - The scratchpad
 - `~/.local/state`
