@@ -25,7 +25,7 @@ TOKEN = re.compile(
     re.VERBOSE,
 )
 # The shell turns `{-o,x}` into two words, and `-{n..o}` into `-n -o`.
-BRACES = re.compile(r"\{\S*(?:,|[A-Za-z]\.\.)\S*\}")
+BRACES = re.compile(r"\{\S*,\S*\}|\{[^\s{}]*(?:(?<!\d)\.\.|\.\.(?!-?\d))[^\s{}]*\}")
 ASSIGNMENT = re.compile(r"[A-Za-z_]\w*\+?=")
 # A prefix such as `GIT_EXTERNAL_DIFF=x git diff` runs `x`.
 HARMLESS_PREFIX = ("LC_ALL=", "LANG=")

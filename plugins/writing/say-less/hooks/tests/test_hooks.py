@@ -367,6 +367,7 @@ class TestGuard:
             "grep \\{a,b\\} a.md",
             "for i in {1..3}; do cat a.md; done",
             "echo ${a},${b} a.md",
+            "git diff HEAD@{1}..HEAD@{2} -- a.md",
         ],
     )
     def test_passes_a_read(self, project, tmp_path, command):
@@ -450,6 +451,11 @@ class TestGuard:
             'sort {"-o",b.md} a.md',
             "sort {{x},-o} a.md",
             "sort -{n..o} b.md a.md",
+            "sort {-..-}o b.md a.md",
+            "sort -{\\o..o} b.md a.md",
+            "sort -{'n'..'o'} b.md a.md",
+            "sort -{0..o} b.md a.md",
+            "sort -{-..0} b.md a.md",
             "A\\=x/run.py",
         ],
     )
