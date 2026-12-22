@@ -361,6 +361,12 @@ class TestGuard:
             "gh pr -R o/r view 1",
             "sed -n -e '1p' a.md",
             "sed -ne '1p' -e '3p' a.md",
+            "gh api repos/{owner}/{repo}/pulls -q a.md",
+            "git log HEAD..@{u} -- a.md",
+            "rg -g '*.{md,py}' x",
+            "grep \\{a,b\\} a.md",
+            "for i in {1..3}; do cat a.md; done",
+            "echo ${a},${b} a.md",
         ],
     )
     def test_passes_a_read(self, project, tmp_path, command):
@@ -436,6 +442,15 @@ class TestGuard:
             "< ls git commit -m x",
             "<''ls git commit -m x",
             "cat < a.md > b.md",
+            "sort \\-o b.md a.md",
+            "sort -\\o b.md a.md",
+            "sed -n 1p e.md \\-i",
+            "git diff \\--output=a.md",
+            "sort {-o,b.md} a.md",
+            'sort {"-o",b.md} a.md',
+            "sort {{x},-o} a.md",
+            "sort -{n..o} b.md a.md",
+            "A\\=x/run.py",
         ],
     )
     def test_blocks_what_may_write(self, project, tmp_path, command):

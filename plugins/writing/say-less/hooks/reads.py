@@ -24,6 +24,8 @@ TOKEN = re.compile(
     """,
     re.VERBOSE,
 )
+# The shell turns `{-o,x}` into two words, and `-{n..o}` into `-n -o`.
+BRACES = re.compile(r"\{\S*(?:,|[A-Za-z]\.\.)\S*\}")
 ASSIGNMENT = re.compile(r"[A-Za-z_]\w*\+?=")
 # A prefix such as `GIT_EXTERNAL_DIFF=x git diff` runs `x`.
 HARMLESS_PREFIX = ("LC_ALL=", "LANG=")
@@ -76,9 +78,10 @@ GH_API_FLAGS = re.compile(
 )
 
 
-def _commands(line: str) -> list[list[str]] | None:
+def _commands(line: str, *, unescape: bool) -> list[list[str]] | None:
     commands: list[list[str]] = [[]]
     word = None
+    bare = ""
     at = 0
     while at < len(line):
         if word is None and line[at] == "#":
@@ -90,8 +93,16 @@ def _commands(line: str) -> list[list[str]] | None:
         at = found.end()
         kind = found.lastgroup
         if kind in {"single", "double", "plain"}:
-            word = (word or "") + found[kind]
+            text = found[kind]
+            if kind == "plain":
+                bare += re.sub(r"\\.|\$\{\w+\}", "_", text)
+                if unescape:
+                    text = re.sub(r"\\(.)", r"\1", text)
+            else:
+                bare += "_"
+            word = (word or "") + text
         elif kind != "glue":
+            bare += " "
             if word is not None:
                 commands[-1].append(word)
                 word = None
@@ -99,7 +110,7 @@ def _commands(line: str) -> list[list[str]] | None:
                 commands.append([])
     if word is not None:
         commands[-1].append(word)
-    return commands
+    return None if BRACES.search(bare) else commands
 
 
 def _git_reads(args: list[str]) -> bool:
@@ -185,5 +196,9 @@ def only_reads(command: str) -> bool:
         False where any part writes, or is one the lists here do not hold.
 
     """
-    commands = _commands(command)
-    return commands is not None and all(_reads(words) for words in commands)
+    # Judge both spellings, or `A\=x` passes as an assignment.
+    for unescape in (False, True):
+        commands = _commands(command, unescape=unescape)
+        if commands is None or not all(map(_reads, commands)):
+            return False
+    return True
