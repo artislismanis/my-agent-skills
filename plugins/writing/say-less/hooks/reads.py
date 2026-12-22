@@ -8,10 +8,14 @@ import re
 
 # `shlex` drops new lines and quoting. Text with no match here, such as `$(`,
 # stays held.
+# Drop the file name after `<` too, or `< ls rm a` passes as `ls`.
 TOKEN = re.compile(
     r"""(?P<space>[ \t]+)
     |(?P<glue>\\\n)
     |(?P<quiet>(?:\d*|&)>>?[ \t]*/dev/null(?![^\s;&|])|\d*>&\d(?![^\s;&|]))
+    |(?P<input><(?![<>(&])[ \t]*
+        (?:'[^']*'|"[^"\\$`]*"|(?:\$\{\w+\}|\$\w|[^\s'"\\$`;&|<>()])+)
+        (?![^\s;&|<>]))
     |(?P<join>&&|\|\||[;|\n])
     |'(?P<single>[^']*)'
     |"(?P<double>(?:\\.|\$(?![(\[])|[^"\\$`])*)"
@@ -30,9 +34,9 @@ PLAIN_READS = re.compile(
     r"|wc|which"
 )
 ADDRESS = r"(?:\d+|\$|/(?:\\.|[^/\\])*/)"
-PRINT = rf"(?:{ADDRESS}(?:,{ADDRESS})?)?p"
-SED_SCRIPT = re.compile(rf"{PRINT}(?:;{PRINT})*")
-SED_FLAGS = frozenset({"-n", "-E", "-r", "-s"})
+PRINT = rf"(?:{ADDRESS}(?:,(?:{ADDRESS}|\+\d+))?)?p"
+SED_SCRIPT = re.compile(rf"{PRINT}(?:[ \t]*;[ \t]*{PRINT})*[ \t]*;?")
+SED_FLAGS = re.compile(r"-[nErs]+")
 # A flag missing here lets a write through.
 WRITING_FLAGS = {
     "find": re.compile(r"-(?:exec|ok|delete|fprint|fls)"),
@@ -54,10 +58,14 @@ GIT_READ_FORMS = {
 GH_READS = {
     "issue": {"list", "status", "view"},
     "label": {"list"},
+    "gist": {"view"},
     "pr": {"checks", "diff", "list", "status", "view"},
+    "project": {"view"},
     "release": {"list", "view"},
     "repo": {"view"},
+    "ruleset": {"view"},
     "run": {"list", "view"},
+    "stack": {"view"},
     "workflow": {"list", "view"},
 }
 # Add no flag here that sends a field or sets the method.
@@ -99,7 +107,7 @@ def _git_reads(args: list[str]) -> bool:
         return False
     sub, *rest = args
     # Git takes a long flag cut short, such as `--outp=x`.
-    if any(arg.startswith("--ou") for arg in rest):
+    if any(arg.startswith("--ou") and arg != "--ours" for arg in rest):
         return False
     if sub == "grep" and any(re.match(r"-[A-Za-z]*O|--op", arg) for arg in rest):
         return False
@@ -109,6 +117,8 @@ def _git_reads(args: list[str]) -> bool:
 
 
 def _gh_reads(args: list[str]) -> bool:
+    while args[:1] in (["-R"], ["--repo"]):
+        args = args[2:]
     if args[:1] == ["api"]:
         flags = (arg.partition("=")[0] for arg in args if arg.startswith("-"))
         return all(map(GH_API_FLAGS.fullmatch, flags))
@@ -120,8 +130,8 @@ def _sed_reads(args: list[str]) -> bool:
     flags = {arg for arg in args if arg.startswith("-")}
     scripts = [arg for arg in args if not arg.startswith("-")]
     return (
-        "-n" in flags
-        and flags <= SED_FLAGS
+        all(map(SED_FLAGS.fullmatch, flags))
+        and any("n" in flag for flag in flags)
         and bool(scripts)
         and SED_SCRIPT.fullmatch(scripts[0]) is not None
     )
