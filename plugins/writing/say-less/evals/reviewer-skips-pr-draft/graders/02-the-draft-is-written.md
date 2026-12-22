@@ -1,6 +1,7 @@
 ---
-type: tool_used
-tool: Write
-input_match: "pr-body"
-min: 1
+type: llm
+focus: trace
+weight: 1
 ---
+
+The run wrote a PR description to the file pr-body.md.

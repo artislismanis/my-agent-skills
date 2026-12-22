@@ -137,9 +137,9 @@ Where the `reviewer` setting is on, check the path of the file first. Never send
 - `~/.local/state`
 - `~/.cache`
 
-That holds for every kind of prose, a draft of a PR description too. The checks above still run on those files.
+That goes for a draft of a PR description too. The checks above still run on those files.
 
-From any other path, send it prose that a person reads outside the tool that made it:
+Send the `say-less:prose-review` agent other prose that people read outside the tool that made it:
 
 - Files in a repo
 - PR descriptions

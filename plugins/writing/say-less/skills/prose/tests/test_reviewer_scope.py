@@ -16,7 +16,8 @@ def _read(name: str) -> str:
 
 def _scope() -> tuple[str, str]:
     section = _read("skills/prose/SKILL.md").split("### What goes to the reviewer")[1]
-    skipped, sent = section.split("\n## ")[0].split("From any other path")
+    lead = "Send the `say-less:prose-review` agent other prose"
+    skipped, sent = section.split("\n## ")[0].split(lead)
     return sent, skipped
 
 
