@@ -1,6 +1,6 @@
 ---
 name: prose-review
-description: "Fresh-eyes review of prose against the project style. Use before sending prose that a person reads outside the tool that made it: files in a repo, PR descriptions, commit messages, tickets and posts. Never for files in the scratchpad, ~/.local/state or ~/.cache. Reports defects. It does not edit."
+description: "Fresh-eyes review of prose against the project style. Use where the reviewer setting is on, or the user asks. It is for prose people read outside the tool that made it. That means repo files, PR text, commit messages, tickets and posts. Never for the scratchpad, ~/.local/state or ~/.cache. Reports defects. It does not edit."
 tools: Read, Grep, Glob, Bash, Skill
 ---
 

@@ -152,7 +152,8 @@ uvx ruff@0.16.0 check --config .ruff.toml .
 The reviewer has its own eval cases. They cost model usage, so run them by hand:
 
 ```bash
-claude plugin eval . --case 'review*' --scaffold --allow-tools Write Edit Bash Read
+claude plugin eval . --case 'review*' --scaffold --allow-tools Write Edit Bash Read \
+  --ablation none --runs 3 --no-publish
 ```
 
 ## Change the rules
