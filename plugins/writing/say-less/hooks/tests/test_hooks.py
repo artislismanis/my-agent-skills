@@ -260,8 +260,6 @@ class TestGuard:
 
     BLOCKED_COMMANDS: ClassVar = [
         'git commit -m "fix the thing"',
-        "git status",
-        "git log --oneline -5",
         "cd docs && git commit -m x",
         "git -C /workspaces/repo commit -m x",
         "/usr/bin/git commit -m x",
@@ -279,7 +277,6 @@ class TestGuard:
         "git notes --ref review add -m t",
         "git ci -m x",
         "git -c alias.x=commit x -m y",
-        'grep -rn "git commit" docs/',
         "x=`git commit -m wip`",
         'echo "$(gh pr create --fill)"',
         "gh pr create --title x --body y",
@@ -296,7 +293,7 @@ class TestGuard:
 
     @pytest.mark.parametrize("command", BLOCKED_COMMANDS)
     def test_blocks_a_command_that_names_a_tool(self, project, tmp_path, command):
-        """Blocks a command that names git, gh or git-spice, wherever it sits."""
+        """Blocks a command that may write and names git, gh or a prose file."""
         transcript = write_jsonl(tmp_path / "t.jsonl", CHAT)
         assert self.gate(project, transcript, tool="Bash", command=command) == 2
 
@@ -319,6 +316,83 @@ class TestGuard:
         """Passes a command that names none of them."""
         transcript = write_jsonl(tmp_path / "t.jsonl", CHAT)
         assert self.gate(project, transcript, tool="Bash", command=command) == 0
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "cat brief.md",
+            "sed -n '1,5p;/^## /p' a.py",
+            "ls ~/git",
+            'grep -rn "git commit" docs/',
+            "git status",
+            "git log --oneline -5 && git diff HEAD~1 -- a.py",
+            "gh pr view 57; gh pr diff 57 | head",
+            "gh issue view 57 --json body -q .body",
+            "gh api repos/o/r/pulls/1/comments --paginate --jq '.[].body'",
+            "cd docs && cat a.md",
+            "git -C /w/r show HEAD:a.md | wc -l",
+            "f=a.md\ncat $f | tail -5",
+            'for f in *.md; do echo "== $f"; head -3 "$f"; done',
+            "ls docs/*.md 2>/dev/null || echo none",
+            "git branch --show-current 2>&1",
+            "# look first\ngrep -c x a.md",
+            "find . -name '*.py' | sort -u | uniq -c",
+        ],
+    )
+    def test_passes_a_read(self, project, tmp_path, command):
+        """Passes a command that only reads, though it names a tool or prose file."""
+        transcript = write_jsonl(tmp_path / "t.jsonl", CHAT)
+        assert self.gate(project, transcript, tool="Bash", command=command) == 0
+
+    @pytest.mark.parametrize("join", [" && ", "; ", " | ", "\n", " || ", " & "])
+    def test_blocks_a_write_beside_a_read(self, project, tmp_path, join):
+        """A write on either side of a join holds the whole command."""
+        transcript = write_jsonl(tmp_path / "t.jsonl", CHAT)
+        for parts in (["cat a.md", "git commit -m x"], ["git commit -m x", "ls"]):
+            command = join.join(parts)
+            assert self.gate(project, transcript, tool="Bash", command=command) == 2
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "cat a.md > b.md",
+            "echo x >> a.md",
+            "cat a.md >& out",
+            "for f in a.md; do cat $f; done > out",
+            "cat <<EOF\nx\nEOF\ngit log",
+            'echo "$(git commit -m x)"',
+            "cat <(git commit -m x) a.md",
+            "cat a#b.md; git commit -m x",
+            "git log # it's\ngit commit -m 'x'",
+            "sed -n 'w b.md' a.md",
+            "sed -n 's/a/b/w c' a.md",
+            "sed -n 1p a.md -i",
+            "git diff --output=a.md",
+            "git log --outp a.md",
+            "git -c core.pager=x log",
+            "git grep -nOvim x",
+            "git branch new-one",
+            "GIT_EXTERNAL_DIFF=x git diff",
+            "sort -uo b.md a.md",
+            "uniq a.md b.md",
+            "find . -name a.md -fprint b",
+            "find . -name a.md -exec rm {} +",
+            "rg --pre x y a.md",
+            "gh api repos/o/r/issues -f title=x",
+            "gh api repos/o/r/issues -XPOST",
+            "gh pr comment 1 -b x",
+            "make docs.md",
+            "cat 'a.md",
+            "git",
+            "gh pr",
+            "sed -n a.md",
+            "cat a.md >",
+        ],
+    )
+    def test_blocks_what_may_write(self, project, tmp_path, command):
+        """Holds a writing flag, and any command not known to read."""
+        transcript = write_jsonl(tmp_path / "t.jsonl", CHAT)
+        assert self.gate(project, transcript, tool="Bash", command=command) == 2
 
     @pytest.mark.parametrize("mode", ["off", "advise"])
     def test_passes_below_enforce(self, project, tmp_path, mode):

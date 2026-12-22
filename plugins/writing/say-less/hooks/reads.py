@@ -1,0 +1,162 @@
+"""Tell a shell command that only reads from one that may write.
+
+The guard holds a command where this module finds no proof that it reads. A
+command missing from a list costs one refusal.
+"""
+
+import re
+
+# `shlex` drops new lines and quoting. Text with no match here, such as `$(`,
+# stays held.
+TOKEN = re.compile(
+    r"""(?P<space>[ \t]+)
+    |(?P<glue>\\\n)
+    |(?P<quiet>(?:\d*|&)>>?[ \t]*/dev/null(?![^\s;&|])|\d*>&\d(?![^\s;&|]))
+    |(?P<join>&&|\|\||[;|\n])
+    |'(?P<single>[^']*)'
+    |"(?P<double>(?:\\.|\$(?![(\[])|[^"\\$`])*)"
+    |(?P<plain>(?:\\[^\n]|\$\{\w+\}|\$(?![(\[{'"])|[^\s'"\\$`;&|<>()])+)
+    """,
+    re.VERBOSE,
+)
+ASSIGNMENT = re.compile(r"[A-Za-z_]\w*\+?=")
+# A prefix such as `GIT_EXTERNAL_DIFF=x git diff` runs `x`.
+HARMLESS_PREFIX = ("LC_ALL=", "LANG=")
+OPENERS = frozenset({"do", "then", "else", "elif", "if", "while", "until", "!"})
+
+PLAIN_READS = re.compile(
+    r"\[|basename|cat|cd|cmp|column|comm|cut|dirname|du|echo|false|grep|head|ls|nl"
+    r"|paste|printf|pwd|read|readlink|realpath|rev|seq|sleep|stat|tail|test|tr|true"
+    r"|wc|which"
+)
+ADDRESS = r"(?:\d+|\$|/(?:\\.|[^/\\])*/)"
+PRINT = rf"(?:{ADDRESS}(?:,{ADDRESS})?)?p"
+SED_SCRIPT = re.compile(rf"{PRINT}(?:;{PRINT})*")
+SED_FLAGS = frozenset({"-n", "-E", "-r", "-s"})
+# A flag missing here lets a write through.
+WRITING_FLAGS = {
+    "find": re.compile(r"-(?:exec|ok|delete|fprint|fls)"),
+    "sort": re.compile(r"-[A-Za-z]*o|--(?:o|co)"),
+    "rg": re.compile(r"--(?:pre|hostname-bin)"),
+}
+
+GIT_READS = re.compile(
+    r"blame|cat-file|describe|diff|grep|log|ls-files|ls-tree|merge-base|rev-list"
+    r"|rev-parse|shortlog|show|status"
+)
+# These can write too. Only the forms below count as reads.
+GIT_READ_FORMS = {
+    "branch": {(), ("-a",), ("-r",), ("-v",), ("-vv",), ("--show-current",)},
+    "remote": {(), ("-v",)},
+    "stash": {("list",)},
+    "worktree": {("list",), ("list", "--porcelain")},
+}
+GH_READS = {
+    "issue": {"list", "status", "view"},
+    "label": {"list"},
+    "pr": {"checks", "diff", "list", "status", "view"},
+    "release": {"list", "view"},
+    "repo": {"view"},
+    "run": {"list", "view"},
+    "workflow": {"list", "view"},
+}
+# Add no flag here that sends a field or sets the method.
+GH_API_FLAGS = re.compile(
+    r"--(?:cache|header|hostname|include|jq|paginate|silent|slurp|template)|-[Hiqt]"
+)
+
+
+def _commands(line: str) -> list[list[str]] | None:
+    commands: list[list[str]] = [[]]
+    word = None
+    at = 0
+    while at < len(line):
+        if word is None and line[at] == "#":
+            at = len(line) if (end := line.find("\n", at)) < 0 else end
+            continue
+        found = TOKEN.match(line, at)
+        if found is None:
+            return None
+        at = found.end()
+        kind = found.lastgroup
+        if kind in {"single", "double", "plain"}:
+            word = (word or "") + found[kind]
+        elif kind != "glue":
+            if word is not None:
+                commands[-1].append(word)
+                word = None
+            if kind == "join":
+                commands.append([])
+    if word is not None:
+        commands[-1].append(word)
+    return commands
+
+
+def _git_reads(args: list[str]) -> bool:
+    while args[:1] == ["--no-pager"] or (args[:1] == ["-C"] and len(args) > 1):
+        args = args[1 if args[0] == "--no-pager" else 2 :]
+    if not args:
+        return False
+    sub, *rest = args
+    # Git takes a long flag cut short, such as `--outp=x`.
+    if any(arg.startswith("--ou") for arg in rest):
+        return False
+    if sub == "grep" and any(re.match(r"-[A-Za-z]*O|--op", arg) for arg in rest):
+        return False
+    return GIT_READS.fullmatch(sub) is not None or tuple(rest) in GIT_READ_FORMS.get(
+        sub, ()
+    )
+
+
+def _gh_reads(args: list[str]) -> bool:
+    if args[:1] == ["api"]:
+        flags = (arg.partition("=")[0] for arg in args if arg.startswith("-"))
+        return all(map(GH_API_FLAGS.fullmatch, flags))
+    return len(args) > 1 and args[1] in GH_READS.get(args[0], ())
+
+
+def _sed_reads(args: list[str]) -> bool:
+    # GNU sed takes a flag after the file names, so every argument counts.
+    flags = {arg for arg in args if arg.startswith("-")}
+    scripts = [arg for arg in args if not arg.startswith("-")]
+    return (
+        "-n" in flags
+        and flags <= SED_FLAGS
+        and bool(scripts)
+        and SED_SCRIPT.fullmatch(scripts[0]) is not None
+    )
+
+
+def _reads(words: list[str]) -> bool:
+    while words and words[0] in OPENERS:
+        words = words[1:]
+    while words and words[0].startswith(HARMLESS_PREFIX):
+        words = words[1:]
+    if all(ASSIGNMENT.match(word) for word in words):
+        return True
+    name, *args = words
+    if name in {"for", "done", "fi"}:
+        return name == "for" or not args
+    if name == "git":
+        return _git_reads(args)
+    if name == "gh":
+        return _gh_reads(args)
+    if name == "sed":
+        return _sed_reads(args)
+    # `uniq` writes to its second file name.
+    if name == "uniq":
+        return all(arg.startswith("-") for arg in args)
+    if name in WRITING_FLAGS:
+        return not any(WRITING_FLAGS[name].match(arg) for arg in args)
+    return PLAIN_READS.fullmatch(name) is not None
+
+
+def only_reads(command: str) -> bool:
+    """Say whether every part of a shell command is one known to only read.
+
+    Returns:
+        False where any part writes, or is one the lists here do not hold.
+
+    """
+    commands = _commands(command)
+    return commands is not None and all(_reads(words) for words in commands)

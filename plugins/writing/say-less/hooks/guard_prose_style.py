@@ -2,7 +2,9 @@
 # requires-python = ">=3.12"
 # dependencies = ["markdown-it-py==4.2.0"]
 # ///
-"""Block a write, or a command naming git, gh, gs or a prose file, until the skill loads.
+"""Block a write, or a command that may write prose, until the skill loads.
+
+Such a command names git, gh, gs or a prose file. Known reads pass.
 
 Once it has loaded, block a commit message or a PR or issue body that fails the checker.
 
@@ -17,26 +19,26 @@ from pathlib import Path
 
 import outgoing
 import prose_settings
+import reads
 
 SKILLS = frozenset({"prose", "say-less:prose"})
 # The user loads the skill by typing it as a slash command too.
 SLASH = re.compile(r"<command-name>/(say-less:)?prose</command-name>")
 
 # These tools write commit, PR and comment bodies. A list of the commands that
-# write missed a form at each review. The name of the tool blocks on its own.
+# write missed a form at each review. `reads.py` lists the reads instead.
 # A session loads the skill once and the block ends. A slash after the name
 # makes it a directory, such as ~/git/repo. A colon or a hyphen after gh or gs
 # makes it a bucket or a branch, such as gs://bucket or gh-pages.
 TOOL = re.compile(r"(?<![\w.])(git(?![\w/])|g[hs](?![\w/:-]))")
 # A shell write, such as a heredoc, `sed -i` or `tee`, goes round the Write
-# tool. A list of the forms that write would miss one, so naming the file is
-# enough.
+# tool. A list of the forms that write would miss one. Naming the file is
+# enough, unless the command only reads.
 PROSE_FILE = re.compile(r"\.(?:md|py)\b")
 
 BLOCKED = """Blocked by the say-less plugin, which runs with `hook_mode` set to `enforce`.
 
-This call writes a file, names a Markdown or Python file, or runs git, gh or
-git-spice. Those write docs, code comments, and commit, PR and comment bodies. Load the say-less:prose skill, then repeat the call:
+This call may write prose, such as docs, comments or commit messages. It is a file write, or a shell command not known to only read. Such a command names git, gh, git-spice, or a Markdown or Python file. Load the say-less:prose skill, then repeat the call:
   Skill(skill="say-less:prose")
 
 The style covers code comments, docstrings, commit bodies and PR
@@ -145,8 +147,10 @@ def main() -> int:
         target = tool_input.get("file_path") or tool_input.get("notebook_path")
         if target and prose_settings.excluded(Path(target), root, settings):
             return 0
-    elif tool != "Bash" or not names_a_tool(tool_input.get("command", "")):
-        return 0
+    else:
+        command = tool_input.get("command", "") if tool == "Bash" else ""
+        if not names_a_tool(command) or reads.only_reads(command):
+            return 0
 
     if not payload.get("transcript_path"):
         return 0
