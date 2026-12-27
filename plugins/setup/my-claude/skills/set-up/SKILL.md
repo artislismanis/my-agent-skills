@@ -57,7 +57,7 @@ The master prompt concept is Tiago Forte's: [The Master Prompt 2.0: Live Session
 
 ## Re-syncing
 
-With no flags the script reinstalls whatever selection is remembered, or every rule if none was ever chosen. That is what the `Setup` hook runs on `claude --init-only`, so an unattended container reproduces the same choice with no prompt.
+With no flags the script reinstalls whatever selection is remembered, or every default rule if none was ever chosen. That is what the `Setup` hook runs on `claude --init-only`, so an unattended container reproduces the same choice with no prompt.
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/bin/sync-claude-config"
