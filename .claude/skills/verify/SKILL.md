@@ -28,7 +28,13 @@ Exit `0` means it loads. Read the warnings too. Run the same command on `origin/
 
 ## 3. Run the tests, if the plugin has them
 
-Only `say-less` has tests. Run them when a file under `plugins/writing/say-less` changed:
+`say-less` and `repo-docs` have tests. Run this from the repo root when a file under `plugins/writing/repo-docs` changed:
+
+```bash
+uv run --no-project --with pytest --with pyyaml==6.0.3 pytest plugins/writing/repo-docs/skills/docs/tests
+```
+
+Run these when a file under `plugins/writing/say-less` changed:
 
 ```bash
 cd plugins/writing/say-less
@@ -56,7 +62,7 @@ Expect `Validation failed` and `exit 1`. If it passes, the check proves nothing.
 
 ## 5. Say what you did not prove
 
-These steps prove that a plugin loads and that `say-less` logic holds. They do not prove that a skill gives good answers or that a hook behaves in a live session. Plugins other than `say-less` have no tests, so validation is their only check.
+These steps prove that a plugin loads. They also prove the logic that the tests of `say-less` and `repo-docs` check. They do not prove that a skill gives good answers or that a hook behaves in a live session. Other plugins have no tests, so validation is their only check.
 
 Hand these to the person:
 
