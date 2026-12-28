@@ -28,7 +28,13 @@ Exit `0` means it loads. Read the warnings too. Run the same command on `origin/
 
 ## 3. Run the tests, if the plugin has them
 
-Only `say-less` has tests. Run them when a file under `plugins/writing/say-less` changed:
+Only `say-less` and `my-claude` have tests. Run this one when a file under `plugins/setup/my-claude` changed:
+
+```bash
+sh plugins/setup/my-claude/tests/list_cases.sh
+```
+
+Run these when a file under `plugins/writing/say-less` changed:
 
 ```bash
 cd plugins/writing/say-less
@@ -56,7 +62,7 @@ Expect `Validation failed` and `exit 1`. If it passes, the check proves nothing.
 
 ## 5. Say what you did not prove
 
-These steps prove that a plugin loads and that `say-less` logic holds. They do not prove that a skill gives good answers or that a hook behaves in a live session. Plugins other than `say-less` have no tests, so validation is their only check.
+These steps prove that a plugin loads and that the tests pass. They do not prove that a skill gives good answers or that a hook behaves in a live session. Plugins other than `say-less` and `my-claude` have no tests, so validation is their only check.
 
 Hand these to the person:
 
