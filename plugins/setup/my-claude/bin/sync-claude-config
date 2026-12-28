@@ -89,8 +89,8 @@ if [ "$mode" = list ]; then
     current=$(cat "$selection_file")
     echo "Selected rules (remembered in $selection_file):"
   else
-    current=$(available)
-    echo "Selected rules (no selection saved, so all of them):"
+    current=$(default_rules)
+    echo "Selected rules (no selection saved, so every default rule):"
   fi
   for name in $(available); do
     mark=" "
