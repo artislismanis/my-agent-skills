@@ -14,6 +14,8 @@ from pathlib import Path
 DEFAULTS = {"vale": False, "hook_mode": "advise", "exclude": [], "terms": ""}
 MODES = ("off", "advise", "enforce")
 PROJECT_FILE = Path(".claude/say-less.json")
+# From the home folder.
+SCRATCH = (".cache", ".local/state")
 CHECKER = Path(__file__).resolve().parent.parent / "skills/prose/scripts/check_prose.py"
 
 
@@ -126,6 +128,29 @@ def excluded(path: Path, root: Path, settings: dict) -> bool:
     """
     name = relative(path, root).as_posix()
     return any(fnmatch.fnmatch(name, glob) for glob in settings["exclude"])
+
+
+def scratch(path: Path) -> bool:
+    """Say whether the file is a scratch file or tool state.
+
+    The plugin README lists the folders and the names that still get a report.
+
+    Returns:
+        True where the report after a write leaves the file alone.
+
+    """
+    real = path.resolve()
+    if real.name == "pr.md" or fnmatch.fnmatch(real.name, "pr-*.md"):
+        return False
+    for name in SCRATCH:
+        folder = (Path.home() / name).resolve()
+        if real.is_relative_to(folder):
+            return not any(
+                (parent / ".git").exists()
+                for parent in real.parents
+                if parent.is_relative_to(folder)
+            )
+    return False
 
 
 def read_payload() -> dict | None:

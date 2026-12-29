@@ -96,7 +96,7 @@ Run `/say-less:set-up` to change these, or `/plugin configure say-less@my-agent-
 | `exclude` | Globs from the repo root | none |
 
 - `off` runs no hook.
-- `advise` checks each Markdown or Python file after a write. It checks each commit message after the commit. It checks each PR or issue body after the command sends it. Claude reads the report. It never blocks.
+- `advise` checks each Markdown or Python file after a write, with [some files left out](#files-that-get-no-report-after-a-write). It checks each commit message after the commit. It checks each PR or issue body after the command sends it. Claude reads the report. It never blocks.
 - `enforce` adds three blocks:
   - Until the skill loads, the write tools wait. So do some shell commands, listed below. Reads go through, such as `cat a.md`, `git log` or `gh pr view`.
   - A commit message that fails the checker waits for a fix. A PR or issue body waits the same way.
@@ -107,6 +107,17 @@ Run `/say-less:set-up` to change these, or `/plugin configure say-less@my-agent-
 - `reviewer` has Claude use `prose-review` on repo files, PR text, commit messages, tickets and posts. Claude never sends it files in the scratchpad, `~/.local/state` or `~/.cache`.
 
 The key reads `hook_mode` because `claude plugin validate` rejects a user setting named `hooks`.
+
+### Files that get no report after a write
+
+The hook sends no report for a file under `~/.cache` or `~/.local/state`. Those folders hold scratch files and private reports. For a link, the folder and name of the target count.
+
+A file there still gets its report in two cases:
+
+- Its name is `pr.md` or matches `pr-*.md`, as its text goes into a pull request.
+- It is in a Git checkout inside one of those folders.
+
+The rule changes the report after a write and nothing else. Under `enforce`, writes to those folders still wait for the skill. You can still run `check_prose.py` on any file.
 
 ### Set it for one repo
 

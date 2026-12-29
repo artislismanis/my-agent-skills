@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from random import Random
 from types import SimpleNamespace
 from typing import ClassVar
 
@@ -122,6 +123,8 @@ def run(hook: str, payload: dict | str, project: Path, **options: str):
     """
     env = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_")}
     env["CLAUDE_PROJECT_DIR"] = str(project)
+    # `tmp_path` follows `TMPDIR`, which can sit in a skipped folder of the real home.
+    env["HOME"] = str(project.parent / "home")
     env.update({f"CLAUDE_PLUGIN_OPTION_{k.upper()}": v for k, v in options.items()})
     stdin = payload if isinstance(payload, str) else json.dumps(payload)
     return subprocess.run(
@@ -641,7 +644,10 @@ class TestAfterWrite:
         # The hook runs the `vale` a user installed. The test stands one in.
         shim = tmp_path / "bin" / "vale"
         shim.parent.mkdir()
-        shim.write_text('#!/bin/sh\nexec uvx --quiet --from vale==3.31.0 vale "$@"\n')
+        # The real home holds the `uv` cache.
+        shim.write_text(
+            f"#!/bin/sh\nHOME='{Path.home()}' exec uvx --quiet --from vale==3.31.0 vale \"$@\"\n"
+        )
         shim.chmod(0o755)
         monkeypatch.setenv("PATH", f"{shim.parent}{os.pathsep}{os.environ['PATH']}")
         dash.write_text("We hold the account figures \u2014 here.\n")
@@ -733,6 +739,145 @@ class TestAfterWrite:
         report = self.report(project, dash, vale="true")
         assert "Vale is not installed" in report
         assert "uv tool install vale==3.31.0" in report
+
+
+class TestScratch:
+    """Scratch files and tool state, which get no report after a write."""
+
+    TEXT: ClassVar = {
+        ".md": "The rows load — all of them.\n",
+        ".py": '"""Load the rows — all of them."""\n',
+    }
+
+    @classmethod
+    def page(cls, path):
+        """Write a file holding a fault.
+
+        Returns:
+            The path written.
+
+        """
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(cls.TEXT[path.suffix])
+        return path
+
+    @pytest.fixture
+    def home(self, tmp_path):
+        """Name the home folder `run` hands the hook.
+
+        Returns:
+            The folder.
+
+        """
+        return tmp_path / "home"
+
+    @pytest.mark.parametrize("folder", [".cache", ".local/state"])
+    @pytest.mark.parametrize("name", ["a.md", "a.py"])
+    def test_is_quiet_in_a_skipped_folder(self, project, home, folder, name):
+        """A file in either folder gets no report."""
+        page = self.page(home / folder / "s" / name)
+        assert not TestAfterWrite.report(project, page)
+
+    @pytest.mark.parametrize("folder", [".cache", ".local/state"])
+    @pytest.mark.parametrize("name", ["pr.md", "pr-63.md"])
+    def test_reports_the_text_of_a_pull_request(self, project, home, folder, name):
+        """The two names still get a report."""
+        page = self.page(home / folder / name)
+        assert "Em dash" in TestAfterWrite.report(project, page)
+
+    @pytest.mark.parametrize("folder", [".cache", ".local/state"])
+    @pytest.mark.parametrize("name", ["a.md", "a.py"])
+    @pytest.mark.parametrize("git", ["folder", "file"])
+    def test_reports_in_a_checkout(self, project, home, folder, name, git):
+        """A clone or a worktree in a skipped folder gets its report."""
+        repo = home / folder / "repo"
+        page = self.page(repo / "docs" / name)
+        if git == "folder":
+            (repo / ".git").mkdir()
+        else:
+            (repo / ".git").write_text("gitdir: /elsewhere\n")
+        assert "Em dash" in TestAfterWrite.report(project, page)
+
+    def test_a_checkout_at_home_changes_nothing(self, project, home):
+        """The search for `.git` stops at the skipped folder."""
+        page = self.page(home / ".cache/a.md")
+        (home / ".git").mkdir()
+        assert not TestAfterWrite.report(project, page)
+
+    def test_exclude_still_applies_in_a_checkout(self, project, home):
+        """The `exclude` setting adds to the rule."""
+        page = self.page(home / ".cache/repo/pr.md")
+        (page.parent / ".git").mkdir()
+        assert not TestAfterWrite.report(project, page, exclude="*pr.md")
+
+    @pytest.mark.parametrize("name", ["a.md", "pr.md"])
+    def test_follows_a_link_into_a_skipped_folder(self, project, home, name):
+        """The place and the name of the real file count."""
+        link = project / name
+        link.symlink_to(self.page(home / ".cache/a.md"))
+        assert not TestAfterWrite.report(project, link)
+
+    def test_follows_a_link_out_of_a_skipped_folder(self, project, home):
+        """A link to a file outside gets a report."""
+        link = home / ".cache/a.md"
+        link.parent.mkdir(parents=True)
+        link.symlink_to(self.page(project / "a.md"))
+        assert "Em dash" in TestAfterWrite.report(project, link)
+
+    def test_follows_a_skipped_folder_that_is_a_link(self, project, home, tmp_path):
+        """A `~/.cache` that points elsewhere is skipped there."""
+        page = self.page(tmp_path / "disk/a.md")
+        home.mkdir()
+        (home / ".cache").symlink_to(page.parent)
+        assert not TestAfterWrite.report(project, page)
+
+    def test_the_checker_by_hand_still_reads_it(self, home):
+        """`check_prose.py` takes no notice of the rule."""
+        page = self.page(home / ".cache/a.md")
+        done = subprocess.run(
+            [sys.executable, str(HOOKS.parent / "skills/prose/scripts/check_prose.py"), str(page)],
+            capture_output=True,
+            text=True,
+            env={**os.environ, "HOME": str(home)},
+            check=False,
+        )
+        assert "Em dash" in done.stdout
+
+    def test_enforce_still_blocks_a_first_write(self, project, home, tmp_path):
+        """The guard holds a write under `~/.cache` until the skill loads."""
+        payload = {
+            "transcript_path": str(write_jsonl(tmp_path / "t.jsonl", CHAT)),
+            "tool_name": "Write",
+            "tool_input": {"file_path": str(home / ".cache/a.md")},
+        }
+        done = run("guard_prose_style.py", payload, project, hook_mode="enforce")
+        assert done.returncode == 2
+
+    def test_never_silences_a_checkout(self, tmp_path, monkeypatch):
+        """No file in a checkout is skipped, at any depth, name or folder."""
+        monkeypatch.syspath_prepend(str(HOOKS))
+        import prose_settings
+
+        random = Random(63)  # ruff: ignore[suspicious-non-cryptographic-random-usage]
+        for case in range(300):
+            home = tmp_path / str(case)
+            monkeypatch.setenv("HOME", str(home))
+            folder = home / random.choice([".cache", ".local/state"])
+            parts = random.choices(["a", "b c", ".d", "pr"], k=random.randint(0, 4))
+            name = random.choice(["a", "pr", "pr-1", "README", ".x"])
+            page = self.page(folder.joinpath(*parts, name + random.choice([".md", ".py"])))
+            # Any folder from the skipped one down to the file can hold `.git`.
+            repo = folder.joinpath(*parts[: random.randint(0, len(parts))])
+            if random.random() < 0.5:
+                (repo / ".git").mkdir()
+            else:
+                (repo / ".git").touch()
+            if random.random() < 0.3:
+                link = home / "links" / page.name
+                link.parent.mkdir()
+                link.symlink_to(page)
+                page = link
+            assert not prose_settings.scratch(page), page
 
 
 class TestTerms:
@@ -1234,6 +1379,22 @@ class TestCheck:
         assert done.returncode == 0, done.stdout
         assert "test write: ok" in done.stdout
 
+    def test_passes_where_tmpdir_is_in_a_skipped_folder(self, ready_cache, tmp_path):
+        """The test write gets its report under `~/.cache` too."""
+        folder = tmp_path / ".cache/tmp"
+        folder.mkdir(parents=True)
+        # A new `HOME` would hide the Pythons `uv` installed.
+        pythons = subprocess.run(
+            [shutil.which("uv"), "python", "dir"], capture_output=True, text=True, check=True
+        ).stdout.strip()
+        done = self.check(
+            ready_cache,
+            HOME=str(tmp_path),
+            TMPDIR=str(folder),
+            UV_PYTHON_INSTALL_DIR=pythons,
+        )
+        assert done.returncode == 0, done.stdout + done.stderr
+
     def test_fails_where_the_packages_are_missing(self, tmp_path):
         """An empty cache fails, and the check fetches nothing to fix it."""
         for _ in range(2):
@@ -1307,8 +1468,9 @@ class TestProjectSettings:
     def test_the_report_still_runs(self, project, ready_cache, setting):
         """The report after a write runs past a missing venv or a pin, and the session gives no warning."""
         env = self.break_project(project, setting)
-        (project / "a.md").write_text("A reply — here.\n")
-        payload = {"tool_input": {"file_path": str(project / "a.md")}}
+        # `pr.md` gets a report where `TMPDIR` sits in a skipped folder.
+        (project / "pr.md").write_text("A reply — here.\n")
+        payload = {"tool_input": {"file_path": str(project / "pr.md")}}
         done = self.hook(project, "PostToolUse", payload, ready_cache, **env)
         assert done.returncode == 0, done.stderr
         assert (
