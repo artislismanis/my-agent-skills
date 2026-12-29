@@ -32,8 +32,9 @@ has_packages() {
 # Hand the hook a file with a dash in it, as Claude Code would.
 hook_reports() {
 	dir=$(mktemp -d) || return 1
-	printf 'One \342\200\224 two.\n' >"$dir/check.md"
-	report=$(printf '{"tool_name":"Write","tool_input":{"file_path":"%s/check.md"},"cwd":"%s"}' "$dir" "$dir" |
+	# `pr.md` gets a report in a skipped folder too, see the plugin README.
+	printf 'One \342\200\224 two.\n' >"$dir/pr.md"
+	report=$(printf '{"tool_name":"Write","tool_input":{"file_path":"%s/pr.md"},"cwd":"%s"}' "$dir" "$dir" |
 		CLAUDE_PROJECT_DIR=$dir CLAUDE_PLUGIN_ROOT=$root \
 			CLAUDE_PLUGIN_OPTION_HOOK_MODE=advise CLAUDE_PLUGIN_OPTION_VALE=false \
 			CLAUDE_PLUGIN_OPTION_EXCLUDE='' sh "$hooks/gate.sh" PostToolUse 2>&1)

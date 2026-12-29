@@ -266,7 +266,7 @@ def main() -> int:
     path = Path(target)
     if path.suffix not in {".md", ".py"} or not path.is_file():
         return 0
-    if prose_settings.excluded(path, root, settings):
+    if prose_settings.excluded(path, root, settings) or prose_settings.scratch(path):
         return 0
 
     # Vale matches a `[path]` section in its config against the path it is
