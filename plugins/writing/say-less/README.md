@@ -97,10 +97,11 @@ Run `/say-less:set-up` to change these, or `/plugin configure say-less@my-agent-
 
 - `off` runs no hook.
 - `advise` checks each Markdown or Python file after a write, with [some files left out](#files-that-get-no-report-after-a-write). It checks each commit message after the commit. It checks each PR or issue body after the command sends it. Claude reads the report. It never blocks.
-- `enforce` adds three blocks:
+- `enforce` adds four blocks:
   - Until the skill loads, the write tools wait. So do some shell commands, listed below. Reads go through, such as `cat a.md`, `git log` or `gh pr view`.
   - A commit message that fails the checker waits for a fix. A PR or issue body waits the same way.
   - A reply that holds an em or en dash goes back for one rewrite. Code in the reply does not count.
+  - A reply also goes back for a bare ticket or PR number, such as `#12` or `PR 34`. Its first use needs a title beside it, as in `#12, the title`. A number in code passes. The check reads the words around the number, so it misses some.
 
   A shell command waits where it names git, gh, git-spice, or a Markdown or Python file. It goes through if each part of it is a read listed in `hooks/reads.py`. A command with none of those names goes ahead, such as `python -c` writing a text file.
 - `vale` adds Vale to the check on Markdown and on messages. `check_prose.py` runs either way. It reads Python files too: their comments, and strings that hold a space. Vale skips its SayLess word lists, since the script reports those words.

@@ -24,6 +24,10 @@ The `say-less:prose` skill is the standard for the words. A reply gets no checke
 - Ask where the answer is costly to undo, and decide the rest yourself. That means a schema, money or a thing on a customer's screen. A contract between a job and an app counts. An order that changes what goes out counts too.
 - A problem with a plan behind it is not a problem. Report the plan.
 - A dependency comes with its place in the order and its owner. Say both in the same breath. A reply never ends on a blocker.
+- Check every option before you offer it, not only your pick. Leave out one that can't start today.
+- Do each check yourself. Never hand the user a check that you can run.
+- Say what the change is for and what it could break. Then say what it unblocks.
+- Take each figure and status from a command you ran for this reply.
 
 ## Plain words
 
@@ -53,6 +57,8 @@ Hard limits, checked before sending:
 - Every identifier, value and path goes in code braces: `country`, `GB` or `summary.py:178`. Plain words stay plain.
 - Leave out a library or an engine unless the reader acts on it.
 - Shorten by rewriting, never by generalising. Keep the exact name, number and path. Cut the filler words instead.
+- Say what kind of thing a number is, such as "work item #12" or "PR 34".
+- Use one number for one thing in a reply.
 
 ## Shape
 

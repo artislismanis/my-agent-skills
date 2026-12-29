@@ -565,6 +565,66 @@ class TestReply:
         """Checks the reply."""
         assert self.decision(project, reply) == want
 
+    @pytest.mark.parametrize(
+        ("reply", "want"),
+        [
+            ("#12 is ready.", "block"),
+            ("See PR 34.", "block"),
+            ("See pull request 34.", "block"),
+            ("Work item #12 is ready.", "block"),
+            ("#12 and #13 pass.", "block"),
+            ("#12, #13 and `x`.", "block"),
+            ("#12 is ready. #12, the retry fix.", "block"),
+            ("#12, the retry fix, is ready. Merge #12.", "pass"),
+            ("`#2117`, every rule a row fails. Then #2117.", "pass"),
+            ("#2117, every rule a row fails.", "pass"),
+            ("PR 34: retry the load.", "pass"),
+            ('PR #34 "Retry the load" is open.', "pass"),
+            ("The retry fix (work item #12) is ready.", "pass"),
+            ("[#12](https://x.test/12), the retry fix.", "pass"),
+            ("| #12 | retry the load |", "pass"),
+            ("Run `gh pr view 34` on `#12`.", "pass"),
+            ("```\n#12\nPR 34\n```", "pass"),
+            ("It is written in C#12.", "pass"),
+            ("See https://x.test/page#12 and [the part](#12).", "pass"),
+            ("That is the #1 cause.", "pass"),
+        ],
+    )
+    def test_checks_each_number(self, project, reply, want):
+        """A number needs a title at its first use."""
+        assert self.decision(project, reply) == want
+
+    def test_names_the_number(self, project):
+        """The reason names the number."""
+        payload = {"last_assistant_message": "Merge PR 34."}
+        out = run("guard_reply_prose.py", payload, project, hook_mode="enforce").stdout
+        assert "PR 34 has no title" in json.loads(out)["reason"]
+
+    def test_never_flags_a_number_in_code(self, monkeypatch):
+        """No number in a code span or block is flagged."""
+        monkeypatch.syspath_prepend(str(HOOKS))
+        import guard_reply_prose
+        import prose_settings
+
+        checker = prose_settings.load_checker()
+        random = Random(65)  # ruff: ignore[suspicious-non-cryptographic-random-usage]
+        words = ["the", "run", "is", "done", ".", ",", "(", ")", "-", "see", "é"]
+        spans = ["`{}`", "``a ` {}``", "`see\n{}`"]
+        blocks = ["```\n{}\n```", "~~~\n{}\n~~~", "    {}", "```\n{}"]
+        for _ in range(500):
+            lines = []
+            for _ in range(random.randint(1, 4)):
+                number = random.choice(["#{}", "PR {}", "pull request {}"]).format(
+                    random.randint(2, 999)
+                )
+                prose = " ".join(random.choices(words, k=random.randint(1, 5)))
+                span = random.choice(spans).format(number)
+                lines.append(f"{prose} {span} {prose}")
+            # An open fence runs to the end, so the block goes last.
+            lines += ["", random.choice(blocks).format(number)]
+            reply = random.choice(["\n", "\r\n"]).join(lines)
+            assert guard_reply_prose.bare_numbers(checker, reply) == [], repr(reply)
+
     def test_blocks_once_a_turn(self, project):
         """Blocks once a turn."""
         assert self.decision(project, "A reply — here.", active=True) == "pass"
@@ -1025,6 +1085,10 @@ class TestGate:
                 "advise",
                 False,
             ),
+            ("Stop", {"last_assistant_message": "See #12."}, "enforce", True),
+            ("Stop", {"last_assistant_message": "See PR\t34."}, "enforce", True),
+            ("Stop", {"last_assistant_message": "Pull Request 34."}, "enforce", True),
+            ("Stop", {"last_assistant_message": "See #12."}, "advise", False),
         ],
     )
     def test_starts_uv_only_where_the_hook_has_work(
@@ -1436,6 +1500,12 @@ class TestProjectSettings:
             },
             check=False,
         )
+
+    def test_blocks_a_bare_number_through_the_gate(self, project, ready_cache):
+        """A reply with a bare number and no dash is blocked by the real hook."""
+        payload = {"last_assistant_message": "See #12."}
+        done = self.hook(project, "Stop", payload, ready_cache)
+        assert json.loads(done.stdout)["decision"] == "block", done.stderr
 
     @staticmethod
     def break_project(project, setting):

@@ -35,8 +35,8 @@ SessionStart)
 Stop)
 	modes="enforce"
 	script=guard_reply_prose.py
-	# The payload can carry a dash raw or escaped.
-	pattern='—|–|\\u201[34]'
+	# The payload can carry a dash raw or escaped, and a tab only escaped.
+	pattern='—|–|\\u201[34]|#[0-9]|([Pp][Rr]|[Rr][Ee][Qq][Uu][Ee][Ss][Tt])[Ss]?( |#|\\t)+[0-9]'
 	;;
 *)
 	exit 0
