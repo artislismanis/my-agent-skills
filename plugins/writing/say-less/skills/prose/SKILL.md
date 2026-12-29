@@ -81,6 +81,12 @@ Answer first. Then why, with the context a reader needs to check it. Then stop. 
 - One fact appears once per document. Chat may repeat state across turns, because turns scroll away.
 - No headers in a reply, or in a document of one paragraph. Each states the fact. "The avatar cache expires after 24 hours" beats "Caching".
 - Never drop a fact to fit a budget. Move it to the overflow column and say where it went.
+- Check every option before you offer it, not only your pick. Leave out one that can't start today.
+- Do each check yourself. Never hand the user a check that you can run.
+- Say what the change is for and what it could break. Then say what it unblocks.
+- Take each figure and status from a command you ran for this reply.
+- Say what kind of thing a number is, such as "work item #12" or "PR 34".
+- Use one number for one thing in a reply.
 
 ## Comments
 

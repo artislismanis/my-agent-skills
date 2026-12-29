@@ -241,6 +241,23 @@ def inflect(word: str, endings: tuple[str, ...]) -> tuple[str, list[str]]:
     return word, ["", *endings]
 
 
+def without_code(text: str) -> str:
+    """Blank out code blocks and code spans, keeping each line at its length.
+
+    Returns:
+        The lines joined by newlines, with code turned to spaces.
+
+    """
+    lines = _lines(text)
+    code = code_lines(text)
+    kept = [" " * len(line) if i in code else line for i, line in enumerate(lines)]
+    for block in _blocks(text):
+        masked = mask(" ".join(raw for _, raw in block), quotes=False)
+        for number, raw in block:
+            kept[number - 1], masked = masked[: len(raw)], masked[len(raw) + 1 :]
+    return "\n".join(kept)
+
+
 def drop_skipped_sections(text: str) -> str:
     """Blank the lines of any section that catalogues the rules.
 
